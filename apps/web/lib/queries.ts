@@ -10,6 +10,8 @@ import type {
   DashboardStats,
   DeveloperDetail,
   DeveloperSummary,
+  EscalationChannelRecord,
+  EscalationPolicyRecord,
   NotificationList,
   Paginated,
   PerformanceRecord,
@@ -76,6 +78,8 @@ export const queryKeys = {
   notifications: ['notifications'] as const,
   notificationUnreadCount: ['notifications', 'unread-count'] as const,
   forecast: (weeks: number, clientId?: string) => ['forecast', weeks, clientId ?? 'all'] as const,
+  escalationChannels: ['escalations', 'channels'] as const,
+  escalationPolicies: ['escalations', 'policies'] as const,
 };
 
 export function conversationsQuery() {
@@ -106,6 +110,22 @@ export function forecastQuery(weeks: number, clientId?: string) {
     queryKey: queryKeys.forecast(weeks, clientId),
     queryFn: ({ signal }: { signal: AbortSignal }) =>
       getJson<CapacityForecast>(`/forecast${buildQuery({ weeks, clientId })}`, signal),
+  };
+}
+
+export function escalationChannelsQuery() {
+  return {
+    queryKey: queryKeys.escalationChannels,
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      getJson<EscalationChannelRecord[]>('/admin/escalations/channels', signal),
+  };
+}
+
+export function escalationPoliciesQuery() {
+  return {
+    queryKey: queryKeys.escalationPolicies,
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      getJson<EscalationPolicyRecord[]>('/admin/escalations/policies', signal),
   };
 }
 

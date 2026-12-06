@@ -26,7 +26,15 @@ export class WebhookDeliveryService {
     const env = getServerEnv();
     const summary: DeliveryRunSummary = { claimed: 0, delivered: 0, failed: 0, skipped: 0 };
 
-    if (!env.ALERT_WEBHOOK_URL || !env.ALERT_WEBHOOK_SECRET) {
+    // Channel deliveries (escalations) carry their own destination and signing
+    // secret, so the global webhook configuration is optional. Lifecycle
+    // deliveries without a destination wait for the global webhook instead of
+    // filling every batch.
+    const globalConfigured = Boolean(env.ALERT_WEBHOOK_URL && env.ALERT_WEBHOOK_SECRET);
+    if (
+      !globalConfigured &&
+      (await prisma.alertDelivery.count({ where: { destination: { not: null } } })) === 0
+    ) {
       return summary;
     }
 
@@ -34,6 +42,7 @@ export class WebhookDeliveryService {
     const candidates = await prisma.alertDelivery.findMany({
       where: {
         attemptCount: { lt: env.ALERT_WEBHOOK_MAX_ATTEMPTS },
+        ...(globalConfigured ? {} : { destination: { not: null } }),
         OR: [
           {
             status: { in: ['pending', 'failed'] },
@@ -51,6 +60,10 @@ export class WebhookDeliveryService {
 
     for (const candidate of candidates) {
       const destination = candidate.destination ?? env.ALERT_WEBHOOK_URL;
+      if (!destination) {
+        summary.skipped++;
+        continue;
+      }
       const claimed = await prisma.alertDelivery.updateMany({
         where: {
           id: candidate.id,
@@ -95,7 +108,10 @@ export class WebhookDeliveryService {
         occurredAt: delivery.createdAt.toISOString(),
         alert: this.parseSnapshot(delivery.snapshot, delivery.alert),
       });
-      const signature = createHmac('sha256', env.ALERT_WEBHOOK_SECRET).update(body).digest('hex');
+      const signingSecret = delivery.secret ?? env.ALERT_WEBHOOK_SECRET;
+      const signature = signingSecret
+        ? createHmac('sha256', signingSecret).update(body).digest('hex')
+        : null;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), env.ALERT_WEBHOOK_TIMEOUT_MS);
       let responseStatus: number | undefined;
@@ -108,7 +124,7 @@ export class WebhookDeliveryService {
             'user-agent': 'aya-alert-worker/1.0',
             'x-aya-delivery-id': delivery.id,
             'x-aya-event': delivery.event,
-            'x-aya-signature': `sha256=${signature}`,
+            ...(signature ? { 'x-aya-signature': `sha256=${signature}` } : {}),
           },
           body,
           signal: controller.signal,

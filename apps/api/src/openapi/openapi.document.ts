@@ -6,6 +6,12 @@ import {
 } from '../admin/admin.schemas';
 import { chatRequestSchema } from '../agent/agent.controller';
 import { alertDeliveryListQuerySchema, alertListQuerySchema } from '../alerts/alert.schemas';
+import {
+  escalationChannelCreateSchema,
+  escalationChannelUpdateSchema,
+  escalationPolicyCreateSchema,
+  escalationPolicyUpdateSchema,
+} from '../alerts/escalation.schemas';
 import { forecastQuerySchema } from '../forecasting/forecast.schemas';
 import {
   assignmentCreateSchema,
@@ -467,6 +473,92 @@ const OPERATIONS: OperationSpec[] = [
     summary: 'Trigger an immediate alert scan',
     description: 'Administrator only. Audited as an administration action.',
     responses: { '201': 'Scan summary with opened, updated, resolved, and reopened counts.' },
+  },
+  {
+    method: 'get',
+    path: '/admin/escalations/channels',
+    tag: 'Administration',
+    summary: 'List escalation channels',
+    description:
+      'Administrator only. Webhook targets that escalation policies deliver to; signing secrets are write-only and reported as configured flags.',
+    responses: { '200': 'Escalation channels with masked secrets.' },
+  },
+  {
+    method: 'post',
+    path: '/admin/escalations/channels',
+    tag: 'Administration',
+    summary: 'Create an escalation channel',
+    description: 'Administrator only. Audited.',
+    body: escalationChannelCreateSchema,
+    responses: {
+      '201': 'Created channel (secret masked).',
+      '400': 'Validation failed or duplicate name.',
+    },
+  },
+  {
+    method: 'patch',
+    path: '/admin/escalations/channels/{id}',
+    tag: 'Administration',
+    summary: 'Update an escalation channel',
+    description: 'Administrator only. A null webhookSecret clears the stored secret.',
+    pathParams: ['id'],
+    body: escalationChannelUpdateSchema,
+    responses: {
+      '200': 'Updated channel (secret masked).',
+      '400': 'Validation failed or unknown channel.',
+    },
+  },
+  {
+    method: 'delete',
+    path: '/admin/escalations/channels/{id}',
+    tag: 'Administration',
+    summary: 'Delete an escalation channel',
+    description: 'Administrator only. Audited.',
+    pathParams: ['id'],
+    responses: { '200': 'Deletion confirmation.', '400': 'Unknown channel.' },
+  },
+  {
+    method: 'get',
+    path: '/admin/escalations/policies',
+    tag: 'Administration',
+    summary: 'List escalation policies',
+    description:
+      'Administrator only. Policies match stale open alerts and deliver to their channels.',
+    responses: { '200': 'Escalation policies with their channels.' },
+  },
+  {
+    method: 'post',
+    path: '/admin/escalations/policies',
+    tag: 'Administration',
+    summary: 'Create an escalation policy',
+    description: 'Administrator only. Audited.',
+    body: escalationPolicyCreateSchema,
+    responses: {
+      '201': 'Created policy.',
+      '400': 'Validation failed, duplicate name, or unknown channels.',
+    },
+  },
+  {
+    method: 'patch',
+    path: '/admin/escalations/policies/{id}',
+    tag: 'Administration',
+    summary: 'Update an escalation policy',
+    description: 'Administrator only. Providing channelIds replaces the policy targets.',
+    pathParams: ['id'],
+    body: escalationPolicyUpdateSchema,
+    responses: {
+      '200': 'Updated policy.',
+      '400': 'Validation failed or unknown policy/channels.',
+    },
+  },
+  {
+    method: 'delete',
+    path: '/admin/escalations/policies/{id}',
+    tag: 'Administration',
+    summary: 'Delete an escalation policy',
+    description: 'Administrator only. Audited.',
+    pathParams: ['id'],
+    responses: { '200': 'Deletion confirmation.', '400': 'Unknown policy.' },
   },
   {
     method: 'get',

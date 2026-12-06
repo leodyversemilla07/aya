@@ -300,6 +300,32 @@ export interface UnreadNotificationCount {
   unread: number;
 }
 
+export type EscalationAlertType = 'all' | 'bench' | 'contract' | 'performance';
+export type EscalationSeverity = 'low' | 'medium' | 'high';
+
+export interface EscalationChannelRecord {
+  id: string;
+  name: string;
+  webhookUrl: string;
+  webhookSecretConfigured: boolean;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EscalationPolicyRecord {
+  id: string;
+  name: string;
+  alertType: EscalationAlertType;
+  minSeverity: EscalationSeverity;
+  escalateAfterMinutes: number;
+  repeatMinutes: number;
+  enabled: boolean;
+  channels: Array<{ id: string; name: string }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AuditLogRecord {
   id: string;
   actor: {

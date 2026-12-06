@@ -5,17 +5,28 @@ import { AlertScannerService } from './alert-scanner.service';
 import { AlertWorkerService } from './alert-worker.service';
 import { AlertController } from './alert.controller';
 import { AlertService } from './alert.service';
+import { EscalationAdminController } from './escalation-admin.controller';
+import { EscalationAdminService } from './escalation-admin.service';
+import { EscalationService } from './escalation.service';
 import { WebhookDeliveryService } from './webhook-delivery.service';
 
 @Module({
-  controllers: [AlertAdminController, AlertController],
+  controllers: [AlertAdminController, AlertController, EscalationAdminController],
   providers: [
     AlertScannerService,
+    EscalationService,
+    EscalationAdminService,
     AlertService,
     AlertWorkerService,
     WebhookDeliveryService,
     RolesGuard,
   ],
-  exports: [AlertScannerService, AlertService, AlertWorkerService, WebhookDeliveryService],
+  exports: [
+    AlertScannerService,
+    EscalationService,
+    AlertService,
+    AlertWorkerService,
+    WebhookDeliveryService,
+  ],
 })
 export class AlertsModule {}

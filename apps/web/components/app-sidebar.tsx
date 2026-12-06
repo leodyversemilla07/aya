@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   BarChart3,
   Bell,
+  BellRing,
   Briefcase,
   Building2,
   CalendarClock,
@@ -54,6 +55,7 @@ const management = [
 
 const administration = [
   { title: 'Users', url: '/admin/users', icon: ShieldCheck },
+  { title: 'Escalations', url: '/admin/escalations', icon: BellRing },
   { title: 'Audit log', url: '/admin/audit-logs', icon: ScrollText },
 ];
 

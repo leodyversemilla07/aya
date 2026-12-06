@@ -5,7 +5,7 @@ import { type AuditActor, writeAudit } from '../audit/audit';
 import { startOfToday } from '../domain/staffing';
 import { type ComputedStaffingAlert, queryStaffingAlerts } from './alert-query';
 
-export type AlertLifecycleEvent = 'opened' | 'updated' | 'reopened' | 'resolved';
+export type AlertLifecycleEvent = 'opened' | 'updated' | 'reopened' | 'resolved' | 'escalated';
 
 export interface AlertScanSummary {
   current: number;
@@ -49,7 +49,7 @@ function parseData(value: string): Record<string, unknown> {
   }
 }
 
-function snapshotFrom(alert: {
+export function snapshotFrom(alert: {
   id: string;
   fingerprint: string;
   type: string;
@@ -86,7 +86,10 @@ const notificationTitles: Record<AlertLifecycleEvent, string> = {
   updated: 'Staffing alert updated',
   reopened: 'Staffing alert reopened',
   resolved: 'Staffing alert resolved',
+  escalated: 'Staffing alert escalated',
 };
+
+export { snapshotFrom as alertSnapshotFrom };
 
 async function createDelivery(
   tx: Prisma.TransactionClient,

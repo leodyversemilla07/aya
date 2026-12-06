@@ -21,6 +21,8 @@ export class MetricsService {
       notificationReadCount,
       openAlerts,
       resolvedAlerts,
+      escalationsByPolicy,
+      escalationChannels,
     ] = await Promise.all([
       prisma.workerLease.findUnique({ where: { name: 'staffing-alerts' } }),
       prisma.alertDelivery.groupBy({ by: ['event'], _count: { _all: true } }),
@@ -30,6 +32,8 @@ export class MetricsService {
       prisma.notificationRead.count(),
       prisma.staffingAlert.count({ where: { status: 'open' } }),
       prisma.staffingAlert.count({ where: { status: 'resolved' } }),
+      prisma.escalation.groupBy({ by: ['policyId'], _count: { _all: true } }),
+      prisma.escalationChannel.count(),
     ]);
 
     const transitionCounts = new Map(transitions.map((row) => [row.event, row._count._all]));
@@ -99,7 +103,7 @@ export class MetricsService {
       'Staffing alert lifecycle transitions recorded by event.',
       'counter',
     );
-    for (const event of ['opened', 'updated', 'reopened', 'resolved']) {
+    for (const event of ['opened', 'updated', 'reopened', 'resolved', 'escalated']) {
       output += metric(
         'aya_alert_transitions_total',
         transitionCounts.get(event) ?? 0,
@@ -149,6 +153,36 @@ export class MetricsService {
       'gauge',
     );
     output += metric('aya_alert_resolved_states', resolvedAlerts);
+
+    output += metricHeader(
+      'aya_alert_escalations_total',
+      'Escalations sent to configured channels, by policy.',
+      'counter',
+    );
+    const policyNames = new Map(
+      escalationsByPolicy.length
+        ? (
+            await prisma.escalationPolicy.findMany({
+              where: { id: { in: escalationsByPolicy.map((row) => row.policyId) } },
+              select: { id: true, name: true },
+            })
+          ).map((policy) => [policy.id, policy.name])
+        : [],
+    );
+    for (const row of escalationsByPolicy) {
+      const policyName = policyNames.get(row.policyId) ?? 'unknown';
+      output += metric(
+        'aya_alert_escalations_total',
+        row._count._all,
+        `{policy="${policyName.replace(/["\\]/g, '')}"}`,
+      );
+    }
+    output += metricHeader(
+      'aya_alert_escalation_channels',
+      'Configured escalation channels.',
+      'gauge',
+    );
+    output += metric('aya_alert_escalation_channels', escalationChannels);
 
     return output;
   }

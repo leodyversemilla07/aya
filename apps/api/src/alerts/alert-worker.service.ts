@@ -4,6 +4,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { prisma } from '@workspace/db';
 import { getServerEnv } from '@workspace/env';
 import { type AlertScanSummary, AlertScannerService } from './alert-scanner.service';
+import { type EscalationRunSummary, EscalationService } from './escalation.service';
 import { type DeliveryRunSummary, WebhookDeliveryService } from './webhook-delivery.service';
 
 const LEASE_NAME = 'staffing-alerts';
@@ -11,6 +12,7 @@ const LEASE_NAME = 'staffing-alerts';
 export interface AlertWorkerRunSummary {
   acquired: boolean;
   scan?: AlertScanSummary;
+  escalation?: EscalationRunSummary;
   delivery?: DeliveryRunSummary;
 }
 
@@ -20,6 +22,7 @@ export class AlertWorkerService {
 
   constructor(
     @Inject(AlertScannerService) private readonly scanner: AlertScannerService,
+    @Inject(EscalationService) private readonly escalations: EscalationService,
     @Inject(WebhookDeliveryService) private readonly deliveries: WebhookDeliveryService,
   ) {}
 
@@ -30,6 +33,7 @@ export class AlertWorkerService {
 
     const startedAt = Date.now();
     let scan: AlertScanSummary | undefined;
+    let escalation: EscalationRunSummary | undefined;
     let delivery: DeliveryRunSummary | undefined;
     let workerError: unknown;
 
@@ -38,6 +42,12 @@ export class AlertWorkerService {
         scan = await this.scanner.scan(now);
       } catch (error) {
         workerError = error;
+      }
+
+      try {
+        escalation = await this.escalations.escalate(now);
+      } catch (error) {
+        workerError ??= error;
       }
 
       try {
@@ -50,7 +60,7 @@ export class AlertWorkerService {
     }
 
     if (workerError) throw workerError;
-    return { acquired: true, scan, delivery };
+    return { acquired: true, scan, escalation, delivery };
   }
 
   private async acquireLease(now: Date): Promise<boolean> {
