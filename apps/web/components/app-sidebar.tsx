@@ -9,7 +9,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarRail,
   useSidebar,
 } from '@workspace/ui/components/sidebar';
 import {
@@ -35,6 +34,7 @@ import type React from 'react';
 import { useChat } from './chat/chat-provider';
 import { NavMain } from './nav-main';
 import { NavProjects } from './nav-projects';
+import { NavSecondary } from './nav-secondary';
 import { NavUser } from './nav-user';
 import { TeamSwitcher } from './team-switcher';
 
@@ -60,10 +60,10 @@ const administration = [
 ];
 
 const capabilities = [
-  ['Match Talent', UserPlus, 'Find the best developers for a new project'],
-  ['Utilization', BarChart3, 'What is our current utilization rate?'],
-  ['Alerts', AlertTriangle, 'Show all active risk alerts'],
-] as const;
+  { title: 'Match talent', icon: UserPlus, query: 'Find the best developers for a new project' },
+  { title: 'Utilization', icon: BarChart3, query: 'What is our current utilization rate?' },
+  { title: 'Alerts', icon: AlertTriangle, query: 'Show all active risk alerts' },
+];
 
 export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const { isAdmin } = useWorkspaceAccess();
@@ -91,8 +91,10 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
     if (query) void sendMessage(query);
   };
 
+  const isCurrent = (url: string) => pathname === url || pathname.startsWith(`${url}/`);
+
   return (
-    <Sidebar collapsible="icon" {...props}>
+    <Sidebar variant="inset" collapsible="icon" {...props}>
       <SidebarHeader>
         <TeamSwitcher />
       </SidebarHeader>
@@ -113,7 +115,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
         <NavMain
           items={navigation.map((item) => ({
             ...item,
-            isActive: pathname === item.url || pathname.startsWith(`${item.url}/`),
+            isActive: isCurrent(item.url),
             badge: item.url === '/notifications' ? unreadNotifications.data?.unread : undefined,
           }))}
         />
@@ -121,7 +123,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
           label="Manage"
           items={management.map((item) => ({
             ...item,
-            isActive: pathname === item.url || pathname.startsWith(`${item.url}/`),
+            isActive: isCurrent(item.url),
           }))}
         />
         {isAdmin ? (
@@ -129,20 +131,10 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
             label="Administration"
             items={administration.map((item) => ({
               ...item,
-              isActive: pathname === item.url || pathname.startsWith(`${item.url}/`),
+              isActive: isCurrent(item.url),
             }))}
           />
         ) : null}
-        <NavMain
-          label="Capabilities"
-          items={capabilities.map(([title, icon, query]) => ({
-            title,
-            url: '/chat',
-            icon,
-            isActive: false,
-            onClick: () => goToChat(query),
-          }))}
-        />
         <NavProjects
           conversations={conversations}
           activeId={conversationId}
@@ -154,11 +146,19 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
           }}
           onDelete={(id) => void deleteConversation(id)}
         />
+        <NavSecondary
+          label="Quick actions"
+          className="mt-auto"
+          items={capabilities.map(({ title, icon, query }) => ({
+            title,
+            icon,
+            onClick: () => goToChat(query),
+          }))}
+        />
       </SidebarContent>
       <SidebarFooter>
         <NavUser />
       </SidebarFooter>
-      <SidebarRail />
     </Sidebar>
   );
 }
