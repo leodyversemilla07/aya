@@ -6,7 +6,7 @@ test.describe('authentication', () => {
     await page.goto('/');
 
     await expect(page).toHaveURL(/\/sign-in/);
-    await expect(page.getByRole('heading', { name: 'Sign in to Aya' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   });
 
   test('signs up, signs out, and signs back in', async ({ page }) => {
@@ -24,10 +24,11 @@ test.describe('authentication', () => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/sign-in/);
 
-    await page.getByPlaceholder('Email').fill(email);
-    await page.getByPlaceholder('Password').fill(TEST_PASSWORD);
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(TEST_PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
 
+    await expect(page).toHaveURL('/');
     await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible({
       timeout: 15_000,
     });

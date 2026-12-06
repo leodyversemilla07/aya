@@ -11,5 +11,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/auth|sign-in|sign-up|_next|favicon.ico).*)'],
+  // Skip auth pages, auth API routes, Next internals, and static files (e.g. /brand/*.svg).
+  matcher: ['/((?!api/auth|sign-in|sign-up|_next|.*\\..*).*)'],
 };

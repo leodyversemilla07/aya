@@ -45,11 +45,13 @@ export async function signUp(
   const name = options.name ?? 'Aya Tester';
 
   await page.goto('/sign-up');
-  await page.getByPlaceholder('Name').fill(name);
-  await page.getByPlaceholder('Email').fill(email);
-  await page.getByPlaceholder('Password (8+ characters)').fill(TEST_PASSWORD);
+  await page.getByLabel('Name').fill(name);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(TEST_PASSWORD);
+  await page.getByLabel('Confirm password').fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
 
+  await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible({
     timeout: 15_000,
   });
@@ -60,6 +62,7 @@ export async function signUp(
   // Better Auth caches the session returned during signup. Reload so the
   // client observes a role that was assigned immediately afterwards.
   await page.reload();
+  await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible({
     timeout: 15_000,
   });
