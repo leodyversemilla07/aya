@@ -1,12 +1,12 @@
-import { type Prisma, containsIgnoreCase, prisma } from '@workspace/db';
+import { containsIgnoreCase, type Prisma, prisma } from '@workspace/db';
 import { z } from 'zod';
 import { queryStaffingAlerts } from '../alerts/alert-query';
 import { canonicalizeSkillName, skillNamesMatch } from '../domain/skills';
 import {
-  OCCUPIED_ASSIGNMENT_STATUSES,
   addDays,
   daysBetween,
   isOccupiedAssignment,
+  OCCUPIED_ASSIGNMENT_STATUSES,
   occupiedAssignmentWhere,
   startOfToday,
 } from '../domain/staffing';

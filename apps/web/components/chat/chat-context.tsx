@@ -1,9 +1,9 @@
 'use client';
 
-import type { ChatUsage } from '@/lib/chat-stream';
 import { Button } from '@workspace/ui/components/button';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@workspace/ui/components/hover-card';
 import { Progress } from '@workspace/ui/components/progress';
+import type { ChatUsage } from '@/lib/chat-stream';
 
 function formatTokens(value: number): string {
   if (value < 1000) return String(value);

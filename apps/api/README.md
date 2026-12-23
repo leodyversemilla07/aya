@@ -35,22 +35,22 @@ The API listens on `API_PORT` (default `3001`).
 
 ## Environment
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `DATABASE_URL` | Yes | SQLite URL (`file:./dev.db`) or PostgreSQL URL |
-| `LLM_PROVIDER` | No | `opencode-zen` (default), `openai`, `openrouter` |
-| `LLM_API_KEY` | For chat | Provider API key |
-| `LLM_BASE_URL` | No | Override the provider base URL |
-| `LLM_MODEL` | No | Override the provider model |
-| `LLM_TIMEOUT_MS` | No | Request timeout (default 60000) |
-| `LLM_MAX_RETRIES` | No | Retry count for 429/5xx/network errors (default 2) |
-| `LLM_MAX_TOKENS` | No | Maximum response tokens (default 4096) |
-| `AGENT_TIMEOUT_MS` | No | Total deadline for one agent turn (default 180000) |
-| `API_PORT` | No | HTTP port (default 3001) |
-| `API_KEY` | Yes | Shared key for `x-api-key`/Bearer auth |
-| `CORS_ORIGINS` | No | Comma-separated origin allowlist |
-| `TRUST_PROXY` | No | Set `true` behind a trusted reverse proxy |
-| `CHAT_DAILY_QUOTA` | No | Daily chat requests per user/API key (default 200, `0` disables) |
+| Variable           | Required | Description                                                      |
+| ------------------ | -------- | ---------------------------------------------------------------- |
+| `DATABASE_URL`     | Yes      | SQLite URL (`file:./dev.db`) or PostgreSQL URL                   |
+| `LLM_PROVIDER`     | No       | `opencode-zen` (default), `openai`, `openrouter`                 |
+| `LLM_API_KEY`      | For chat | Provider API key                                                 |
+| `LLM_BASE_URL`     | No       | Override the provider base URL                                   |
+| `LLM_MODEL`        | No       | Override the provider model                                      |
+| `LLM_TIMEOUT_MS`   | No       | Request timeout (default 60000)                                  |
+| `LLM_MAX_RETRIES`  | No       | Retry count for 429/5xx/network errors (default 2)               |
+| `LLM_MAX_TOKENS`   | No       | Maximum response tokens (default 4096)                           |
+| `AGENT_TIMEOUT_MS` | No       | Total deadline for one agent turn (default 180000)               |
+| `API_PORT`         | No       | HTTP port (default 3001)                                         |
+| `API_KEY`          | Yes      | Shared key for `x-api-key`/Bearer auth                           |
+| `CORS_ORIGINS`     | No       | Comma-separated origin allowlist                                 |
+| `TRUST_PROXY`      | No       | Set `true` behind a trusted reverse proxy                        |
+| `CHAT_DAILY_QUOTA` | No       | Daily chat requests per user/API key (default 200, `0` disables) |
 
 Relative SQLite paths resolve from `packages/db/prisma`. With a PostgreSQL `DATABASE_URL`, Prisma
 uses `prisma/schema.postgresql.prisma` and `prisma/migrations-postgresql` automatically.
@@ -69,17 +69,17 @@ pnpm --filter @aya/api run start:prod
 
 ## Endpoints
 
-| Endpoint | Method | Auth | Description |
-|----------|--------|------|-------------|
-| `/` | GET | Public | `Hello World!` |
-| `/health` | GET | Public | Service liveness and uptime |
-| `/ready` | GET | Public | Database readiness |
-| `/stats` | GET | API key | Dashboard counts, utilization, alert total |
-| `/conversations` | GET | API key | Recent conversations with previews |
-| `/conversations/:id` | GET | API key | Conversation messages |
-| `/conversations/:id` | DELETE | API key | Delete a conversation |
-| `/agent/chat` | POST | API key | Chat with the agent |
-| `/agent/chat/stream` | POST | API key | Stream a reply over Server-Sent Events |
+| Endpoint             | Method | Auth    | Description                                |
+| -------------------- | ------ | ------- | ------------------------------------------ |
+| `/`                  | GET    | Public  | `Hello World!`                             |
+| `/health`            | GET    | Public  | Service liveness and uptime                |
+| `/ready`             | GET    | Public  | Database readiness                         |
+| `/stats`             | GET    | API key | Dashboard counts, utilization, alert total |
+| `/conversations`     | GET    | API key | Recent conversations with previews         |
+| `/conversations/:id` | GET    | API key | Conversation messages                      |
+| `/conversations/:id` | DELETE | API key | Delete a conversation                      |
+| `/agent/chat`        | POST   | API key | Chat with the agent                        |
+| `/agent/chat/stream` | POST   | API key | Stream a reply over Server-Sent Events     |
 
 ```bash
 curl -X POST http://localhost:3001/agent/chat \
@@ -100,14 +100,14 @@ curl -N -X POST http://localhost:3001/agent/chat/stream \
 
 ## Agent tools
 
-| Tool | Description |
-|------|-------------|
-| `query_roster` | Filter developers by skills, availability, seniority, or client |
-| `match_developers` | Rank developers for a project requirement |
-| `get_utilization` | Utilization metrics and breakdowns |
-| `check_contracts` | Contract status, rates, and renewals |
-| `get_performance` | Performance metrics by developer, client, or period |
-| `get_alerts` | Bench, contract, and performance alerts |
+| Tool               | Description                                                     |
+| ------------------ | --------------------------------------------------------------- |
+| `query_roster`     | Filter developers by skills, availability, seniority, or client |
+| `match_developers` | Rank developers for a project requirement                       |
+| `get_utilization`  | Utilization metrics and breakdowns                              |
+| `check_contracts`  | Contract status, rates, and renewals                            |
+| `get_performance`  | Performance metrics by developer, client, or period             |
+| `get_alerts`       | Bench, contract, and performance alerts                         |
 
 Tool arguments are validated with Zod. Tool results are persisted with the conversation, while
 only user/assistant messages are replayed as model context.

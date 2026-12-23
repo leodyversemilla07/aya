@@ -1,14 +1,19 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { PrismaClient } from '@prisma/client';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 import dotenv from 'dotenv';
+import { PrismaClient } from '../.prisma/client';
 
 const envPath = [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../../.env')].find(
   existsSync,
 );
 if (envPath) dotenv.config({ path: envPath });
 
-const prisma = new PrismaClient();
+const adapter = new PrismaBetterSqlite3({
+  url: process.env.DATABASE_URL ?? 'file:./dev.db',
+});
+
+const prisma = new PrismaClient({ adapter });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

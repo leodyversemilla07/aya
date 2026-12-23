@@ -1,10 +1,5 @@
 export type ProviderId =
-  | 'openai'
-  | 'openrouter'
-  | 'opencode-zen'
-  | 'anthropic'
-  | 'google'
-  | 'custom';
+  'openai' | 'openrouter' | 'opencode-zen' | 'anthropic' | 'google' | 'custom';
 
 export interface AiTool {
   name: string;

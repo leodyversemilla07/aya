@@ -43,14 +43,17 @@ when the public API URL changes.
 
 1. Edit `packages/db/prisma/schema.prisma`.
 2. Create and apply a SQLite migration for local development:
+
    ```bash
    pnpm run db:migrate -- --name add_feature
    ```
 3. Regenerate the PostgreSQL schema:
+
    ```bash
    pnpm run db:postgres:sync
    ```
 4. Create the matching PostgreSQL migration against a scratch or development database:
+
    ```bash
    DATABASE_URL='postgresql://aya:secret@localhost:5432/aya_dev' \
      pnpm --filter @workspace/db exec prisma migrate dev --name add_feature
@@ -62,23 +65,23 @@ Never use `prisma migrate dev` against production. Deploy with `prisma migrate d
 
 ## Required configuration
 
-| Variable | Production guidance |
-|----------|---------------------|
-| `DATABASE_URL` | PostgreSQL URL with TLS where the provider requires it. |
-| `API_KEY` | Long random value; required or the API refuses to start. |
-| `BETTER_AUTH_SECRET` | Random 32-byte secret shared by API and web. |
-| `BETTER_AUTH_URL` | Public web origin, e.g. `https://aya.example.com`. |
-| `ADMIN_EMAILS` | Comma-separated addresses allowed to self-register as administrators. |
-| `CORS_ORIGINS` | Exact public web origin(s), comma separated. Never `*` with credentials. |
-| `NEXT_PUBLIC_API_URL` | Public API origin baked into the web build. |
-| `LLM_API_KEY` | Provider key. |
-| `TRUST_PROXY` | `true` only behind a trusted reverse proxy. |
-| `CHAT_DAILY_QUOTA` | Requests per user/API key per UTC day; `0` disables. |
-| `ALERT_SCAN_INTERVAL_MS` | Optional background scan interval; defaults to 60 seconds. |
-| `ALERT_LEASE_SECONDS` | Optional worker lease duration; defaults to 60 seconds. |
-| `ALERT_WEBHOOK_URL` | Optional signed alert event endpoint. |
-| `ALERT_WEBHOOK_SECRET` | Optional HMAC-SHA256 secret; required with `ALERT_WEBHOOK_URL`. |
-| `METRICS_TOKEN` | Optional Prometheus scrape token; at least 16 characters. Disables `/metrics` when unset. |
+| Variable                 | Production guidance                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| `DATABASE_URL`           | PostgreSQL URL with TLS where the provider requires it.                                   |
+| `API_KEY`                | Long random value; required or the API refuses to start.                                  |
+| `BETTER_AUTH_SECRET`     | Random 32-byte secret shared by API and web.                                              |
+| `BETTER_AUTH_URL`        | Public web origin, e.g. `https://aya.example.com`.                                        |
+| `ADMIN_EMAILS`           | Comma-separated addresses allowed to self-register as administrators.                     |
+| `CORS_ORIGINS`           | Exact public web origin(s), comma separated. Never `*` with credentials.                  |
+| `NEXT_PUBLIC_API_URL`    | Public API origin baked into the web build.                                               |
+| `LLM_API_KEY`            | Provider key.                                                                             |
+| `TRUST_PROXY`            | `true` only behind a trusted reverse proxy.                                               |
+| `CHAT_DAILY_QUOTA`       | Requests per user/API key per UTC day; `0` disables.                                      |
+| `ALERT_SCAN_INTERVAL_MS` | Optional background scan interval; defaults to 60 seconds.                                |
+| `ALERT_LEASE_SECONDS`    | Optional worker lease duration; defaults to 60 seconds.                                   |
+| `ALERT_WEBHOOK_URL`      | Optional signed alert event endpoint.                                                     |
+| `ALERT_WEBHOOK_SECRET`   | Optional HMAC-SHA256 secret; required with `ALERT_WEBHOOK_URL`.                           |
+| `METRICS_TOKEN`          | Optional Prometheus scrape token; at least 16 characters. Disables `/metrics` when unset. |
 
 ## Workspace access and audit history
 
@@ -144,12 +147,12 @@ Every call to `/agent/chat` or `/agent/chat/stream` consumes one unit for the ca
 
 Usage is persisted per UTC day in the `ChatUsage` table. Responses include:
 
-| Header | Meaning |
-|--------|---------|
-| `x-chat-quota-limit` | Daily limit (`0` means disabled; quota headers are omitted). |
-| `x-chat-quota-used` | Requests consumed today. |
-| `x-chat-quota-remaining` | Requests left today. |
-| `x-chat-quota-reset` | Next UTC midnight as ISO-8601. |
+| Header                   | Meaning                                                      |
+| ------------------------ | ------------------------------------------------------------ |
+| `x-chat-quota-limit`     | Daily limit (`0` means disabled; quota headers are omitted). |
+| `x-chat-quota-used`      | Requests consumed today.                                     |
+| `x-chat-quota-remaining` | Requests left today.                                         |
+| `x-chat-quota-reset`     | Next UTC midnight as ISO-8601.                               |
 
 Over-limit requests return `429` with `retry-after` and the quota headers. The over-limit attempt is
 clamped in the database so repeated retries cannot inflate the counter. Old rows can be removed
@@ -163,7 +166,16 @@ the daily quota.
 The API writes one JSON line per completed or aborted request to stdout:
 
 ```json
-{"timestamp":"2026-11-08T12:00:00.000Z","level":"info","event":"request.completed","requestId":"8f14e45f-…","method":"POST","path":"/agent/chat/stream","statusCode":200,"durationMs":1834.2}
+{
+  "timestamp": "2026-11-08T12:00:00.000Z",
+  "level": "info",
+  "event": "request.completed",
+  "requestId": "8f14e45f-…",
+  "method": "POST",
+  "path": "/agent/chat/stream",
+  "statusCode": 200,
+  "durationMs": 1834.2
+}
 ```
 
 Failures emit `request.failed` with `status`, `message`, and a stack for unexpected errors. Request
@@ -188,17 +200,17 @@ The streaming endpoint sends `text/event-stream` with a `: ping` comment every 1
 
 ## Operations
 
-| Check | Command/endpoint |
-|-------|------------------|
-| Liveness | `GET /health` |
-| Database readiness | `GET /ready` |
-| Apply migrations | `pnpm run db:migrate:deploy` |
-| Run one alert iteration | `pnpm run worker:alerts:prod:once` |
-| Inspect alert state | `GET /alerts` |
-| Inspect delivery attempts | `GET /alerts/deliveries` |
-| Inspect the notification inbox | `GET /notifications` |
-| Scrape alert metrics | `GET /metrics` with `METRICS_TOKEN` |
-| PostgreSQL schema sync check | `pnpm run db:postgres:check` |
-| SQLite migration drift | `pnpm run db:drift` |
+| Check                          | Command/endpoint                    |
+| ------------------------------ | ----------------------------------- |
+| Liveness                       | `GET /health`                       |
+| Database readiness             | `GET /ready`                        |
+| Apply migrations               | `pnpm run db:migrate:deploy`        |
+| Run one alert iteration        | `pnpm run worker:alerts:prod:once`  |
+| Inspect alert state            | `GET /alerts`                       |
+| Inspect delivery attempts      | `GET /alerts/deliveries`            |
+| Inspect the notification inbox | `GET /notifications`                |
+| Scrape alert metrics           | `GET /metrics` with `METRICS_TOKEN` |
+| PostgreSQL schema sync check   | `pnpm run db:postgres:check`        |
+| SQLite migration drift         | `pnpm run db:drift`                 |
 
 Back up PostgreSQL with `pg_dump` or your provider's managed backups.

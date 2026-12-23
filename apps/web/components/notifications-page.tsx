@@ -1,14 +1,14 @@
 'use client';
 
-import { apiRequest } from '@/lib/api';
-import { notificationsQuery, queryKeys } from '@/lib/queries';
-import type { NotificationRecord } from '@/lib/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@workspace/ui/components/badge';
 import { Button } from '@workspace/ui/components/button';
 import { Card } from '@workspace/ui/components/card';
 import { Check, CheckCheck, Loader2 } from 'lucide-react';
 import { useState } from 'react';
+import { apiRequest } from '@/lib/api';
+import { notificationsQuery, queryKeys } from '@/lib/queries';
+import type { NotificationRecord } from '@/lib/types';
 import { EmptyRows, LoadingRows, ManagementPage, QueryError } from './management/ui';
 
 function formatTimestamp(value: string): string {

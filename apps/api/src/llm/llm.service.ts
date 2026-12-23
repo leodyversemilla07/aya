@@ -9,7 +9,7 @@ import {
   getProviderConfig,
 } from '@workspace/ai';
 import { getServerEnv } from '@workspace/env';
-import { type ZodTypeAny, toJSONSchema } from 'zod';
+import { toJSONSchema, type ZodTypeAny } from 'zod';
 
 export class LlmError extends Error {
   constructor(

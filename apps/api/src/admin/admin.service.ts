@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, containsIgnoreCase, prisma } from '@workspace/db';
+import { containsIgnoreCase, Prisma, prisma } from '@workspace/db';
 import type { z } from 'zod';
 import { type AuditActor, writeAudit } from '../audit/audit';
 import { normalizeUserRole } from '../auth/roles';
@@ -122,12 +122,12 @@ export class AdminService {
         // authoritative under concurrent requests.
         if (
           error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === 'P2034' &&
+          (error as { code?: string }).code === 'P2034' &&
           attempt === 0
         ) {
           continue;
         }
-        throw error;
+        throw error as Error;
       }
     }
 

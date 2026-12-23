@@ -1,7 +1,5 @@
 'use client';
 
-import { useWorkspaceAccess } from '@/lib/access';
-import { notificationUnreadCountQuery } from '@/lib/queries';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@workspace/ui/components/button';
 import {
@@ -31,6 +29,8 @@ import {
 } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import type React from 'react';
+import { useWorkspaceAccess } from '@/lib/access';
+import { notificationUnreadCountQuery } from '@/lib/queries';
 import { useChat } from './chat/chat-provider';
 import { NavMain } from './nav-main';
 import { NavProjects } from './nav-projects';

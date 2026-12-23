@@ -15,8 +15,8 @@ import type {
   ProviderId,
 } from './types.js';
 
-export * from './types.js';
 export { AiError } from './errors.js';
+export * from './types.js';
 
 const DEFAULTS: Record<ProviderId, { baseUrl: string; model: string }> = {
   openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },

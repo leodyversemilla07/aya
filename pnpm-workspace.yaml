@@ -31,8 +31,10 @@ overrides:
 # pnpm 12 requires dependency build scripts to be explicitly reviewed.
 allowBuilds:
   "@biomejs/biome": true
+  "@parcel/watcher": true
   "@prisma/client": true
   "@prisma/engines": true
+  "better-sqlite3": true
   "esbuild": true
   "prisma": true
   "unrs-resolver": true

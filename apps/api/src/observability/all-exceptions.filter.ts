@@ -1,7 +1,7 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException } from '@nestjs/common';
 import type { Response } from 'express';
 import { LlmError } from '../llm/llm.service';
-import { type RequestWithId, logRequestFailure } from './request-logger';
+import { logRequestFailure, type RequestWithId } from './request-logger';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {

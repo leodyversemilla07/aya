@@ -6,20 +6,22 @@ import {
   CodeBlockCopyButton,
 } from '@workspace/ui/components/code-block';
 import { useHighlightedCode } from '@workspace/ui/hooks/use-highlighted-code';
-import { type ReactNode, isValidElement } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 
 // Maps a markdown fenced code block onto the shadcn Code Block component.
 export function ChatCodeBlock({ children }: { children?: ReactNode }) {
   const child = Array.isArray(children) ? children[0] : children;
 
+  const props = child?.props as { className?: string; children?: ReactNode } | undefined;
+  const language = props
+    ? (/language-([\w-]+)/.exec(props.className ?? '')?.[1] ?? 'text')
+    : 'text';
+  const code = props ? String(props.children).replace(/\n$/, '') : '';
+  const lines = useHighlightedCode(code, language);
+
   if (!isValidElement(child)) {
     return <pre>{children}</pre>;
   }
-
-  const props = child.props as { className?: string; children?: ReactNode };
-  const language = /language-([\w-]+)/.exec(props.className ?? '')?.[1] ?? 'text';
-  const code = String(props.children).replace(/\n$/, '');
-  const lines = useHighlightedCode(code, language);
 
   return (
     <CodeBlock size="sm" className="my-3">

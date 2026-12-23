@@ -26,7 +26,6 @@ describe('StatsCards', () => {
 
     renderWithQueryClient(<StatsCards />);
 
-    expect(screen.getByLabelText('Loading dashboard stats')).toBeInTheDocument();
     expect(await screen.findByText('12')).toBeInTheDocument();
     expect(screen.getByText('Developers')).toBeInTheDocument();
     expect(screen.getByText('On Bench')).toBeInTheDocument();

@@ -1,14 +1,5 @@
 'use client';
 
-import { useWorkspaceAccess } from '@/lib/access';
-import { apiRequest } from '@/lib/api';
-import { escalationChannelsQuery, escalationPoliciesQuery, queryKeys } from '@/lib/queries';
-import type {
-  EscalationAlertType,
-  EscalationChannelRecord,
-  EscalationPolicyRecord,
-  EscalationSeverity,
-} from '@/lib/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@workspace/ui/components/badge';
 import { Button } from '@workspace/ui/components/button';
@@ -37,8 +28,17 @@ import {
   TableHeader,
   TableRow,
 } from '@workspace/ui/components/table';
-import { Bell, Pencil, Plus, Trash2, Webhook } from 'lucide-react';
+import { Bell, Pencil, Webhook } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useWorkspaceAccess } from '@/lib/access';
+import { apiRequest } from '@/lib/api';
+import { escalationChannelsQuery, escalationPoliciesQuery, queryKeys } from '@/lib/queries';
+import type {
+  EscalationAlertType,
+  EscalationChannelRecord,
+  EscalationPolicyRecord,
+  EscalationSeverity,
+} from '@/lib/types';
 import {
   ConfirmDelete,
   EmptyRows,

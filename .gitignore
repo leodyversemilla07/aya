@@ -41,5 +41,8 @@ pnpm-debug.log*
 *.pem
 *.db
 
+# Generated Prisma client output (Prisma 7)
+packages/db/.prisma/
+
 # UI migration scratch (golden files, reports)
 .migration/

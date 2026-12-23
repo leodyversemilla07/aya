@@ -1,7 +1,7 @@
 'use client';
 
 import { authClient } from '@workspace/auth/client';
-import { type UserRole, normalizeUserRole } from '@workspace/auth/roles';
+import { normalizeUserRole, type UserRole } from '@workspace/auth/roles';
 
 export interface WorkspaceAccess {
   role: UserRole;

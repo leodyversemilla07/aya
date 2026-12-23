@@ -3,7 +3,7 @@ import { hostname } from 'node:os';
 import { Inject, Injectable } from '@nestjs/common';
 import { prisma } from '@workspace/db';
 import { getServerEnv } from '@workspace/env';
-import { type AlertScanSummary, AlertScannerService } from './alert-scanner.service';
+import { AlertScannerService, type AlertScanSummary } from './alert-scanner.service';
 import { type EscalationRunSummary, EscalationService } from './escalation.service';
 import { type DeliveryRunSummary, WebhookDeliveryService } from './webhook-delivery.service';
 

@@ -1,10 +1,5 @@
 'use client';
 
-import { useWorkspaceAccess } from '@/lib/access';
-import { apiRequest } from '@/lib/api';
-import { developersQuery } from '@/lib/queries';
-import type { DeveloperSummary } from '@/lib/types';
-import { useDebouncedUrlFilterState, useUrlFilterState } from '@/lib/url-state';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@workspace/ui/components/badge';
 import { Button } from '@workspace/ui/components/button';
@@ -28,6 +23,11 @@ import {
 import { Pencil, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useWorkspaceAccess } from '@/lib/access';
+import { apiRequest } from '@/lib/api';
+import { developersQuery } from '@/lib/queries';
+import type { DeveloperSummary } from '@/lib/types';
+import { useDebouncedUrlFilterState, useUrlFilterState } from '@/lib/url-state';
 import { DeveloperFormDialog } from './developer-form';
 import { ConfirmDelete, EmptyRows, LoadingRows, ManagementPage, QueryError } from './ui';
 

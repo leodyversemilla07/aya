@@ -1,8 +1,5 @@
 'use client';
 
-import { useWorkspaceAccess } from '@/lib/access';
-import { apiRequest } from '@/lib/api';
-import { developerQuery } from '@/lib/queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@workspace/ui/components/badge';
 import { Button } from '@workspace/ui/components/button';
@@ -19,15 +16,18 @@ import { ArrowLeft, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useWorkspaceAccess } from '@/lib/access';
+import { apiRequest } from '@/lib/api';
+import { developerQuery } from '@/lib/queries';
 import { DeveloperFormDialog } from './developer-form';
 import {
   ConfirmDelete,
+  formatDate,
+  formatMoney,
   LoadingRows,
   ManagementPage,
   QueryError,
   StatusBadge,
-  formatDate,
-  formatMoney,
 } from './ui';
 
 export function DeveloperDetailPage({ id }: { id: string }) {

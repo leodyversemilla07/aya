@@ -1,12 +1,12 @@
 'use client';
 
+import { useRef } from 'react';
 import { ChatComposer } from '@/components/chat/chat-composer';
 import { ChatContextIndicator } from '@/components/chat/chat-context';
 import { ChatMessages } from '@/components/chat/chat-messages';
 import { useChat } from '@/components/chat/chat-provider';
 import { ChatWelcome } from '@/components/chat/chat-welcome';
 import { PageHeader } from '@/components/page-header';
-import { useRef } from 'react';
 import { DashboardQuickActions } from './dashboard-quick-actions';
 import { StatsCards } from './stats-cards';
 

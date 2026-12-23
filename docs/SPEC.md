@@ -20,19 +20,19 @@ natural language conversation.
 
 ### Technology stack
 
-| Component | Technology | Version |
-|-----------|------------|---------|
-| Backend | NestJS | 11 |
-| Frontend | Next.js | 16 |
-| Database | SQLite (dev/test), PostgreSQL (production) | 3 / 17 |
-| ORM | Prisma | 6 |
-| UI | shadcn/ui (Base UI primitives, `base-nova` style), Tailwind CSS | latest |
-| LLM | OpenAI-compatible API | — |
-| Validation | Zod | 4 |
-| Package manager | pnpm | 12.16 |
-| Monorepo | Turborepo | 2 |
-| Lint/format | Biome | 1.9 |
-| Testing | Jest, Vitest, React Testing Library, Playwright | latest |
+| Component       | Technology                                                      | Version |
+| --------------- | --------------------------------------------------------------- | ------- |
+| Backend         | NestJS                                                          | 11      |
+| Frontend        | Next.js                                                         | 16      |
+| Database        | SQLite (dev/test), PostgreSQL (production)                      | 3 / 17  |
+| ORM             | Prisma                                                          | 6       |
+| UI              | shadcn/ui (Base UI primitives, `base-nova` style), Tailwind CSS | latest  |
+| LLM             | OpenAI-compatible API                                           | —       |
+| Validation      | Zod                                                             | 4       |
+| Package manager | pnpm                                                            | 12.16   |
+| Monorepo        | Turborepo                                                       | 2       |
+| Lint/format     | Biome                                                           | 1.9     |
+| Testing         | Jest, Vitest, React Testing Library, Playwright                 | latest  |
 
 ### Project structure
 
@@ -200,40 +200,40 @@ The full contract is generated as OpenAPI 3.1 from the controllers' Zod schemas
 Swagger UI at `/docs`. The docs page loads only same-origin assets, so the strict helmet CSP stays
 intact.
 
-| Endpoint | Method | Auth | Description |
-|----------|--------|------|-------------|
-| `/` | GET | Public | Service greeting |
-| `/health` | GET | Public | Process liveness check with uptime |
-| `/ready` | GET | Public | Database readiness check |
-| `/stats` | GET | API key | Dashboard counts and alert total |
-| `/conversations` | GET | API key | Recent conversations with previews |
-| `/conversations/:id` | GET | API key | Conversation messages |
-| `/conversations/:id` | DELETE | API key | Delete a conversation |
-| `/agent/chat` | POST | API key | Chat with Aya |
-| `/agent/chat/stream` | POST | API key | Stream a chat reply over SSE |
-| `/developers` | GET/POST | Session / API key | List or create developers |
-| `/developers/:id` | GET/PATCH/DELETE | Session / API key | Read, update, or delete a developer |
-| `/clients` | GET/POST | Session / API key | List or create clients |
-| `/clients/:id` | GET/PATCH/DELETE | Session / API key | Read, update, or delete a client |
-| `/contracts` | GET/POST | Session / API key | List or create contracts |
-| `/contracts/:id` | GET/PATCH/DELETE | Session / API key | Read, update, or delete a contract |
-| `/assignments` | GET/POST | Session / API key | List or create assignments |
-| `/assignments/:id` | GET/PATCH/DELETE | Session / API key | Read, update, or delete an assignment |
-| `/performance` | GET/POST | Session / API key | List or create performance records |
-| `/performance/:id` | GET/PATCH/DELETE | Session / API key | Read, update, or delete a performance record |
-| `/admin/users` | GET | Admin | List workspace users and roles |
-| `/admin/users/:id/role` | PATCH | Admin | Change a workspace user's role |
-| `/admin/audit-logs` | GET | Admin | Browse mutation and access audit history |
-| `/alerts` | GET | Session / API key | List persisted staffing alert state |
-| `/alerts/deliveries` | GET | Admin | Inspect webhook delivery attempts and failures |
-| `/admin/alerts/config` | GET | Admin | Inspect effective alert rules and delivery configuration |
-| `/admin/alerts/scan` | POST | Admin | Trigger an immediate, audited alert scan |
-| `/notifications` | GET | Session | List the current user's notification inbox |
-| `/notifications/unread-count` | GET | Session | Get the current user's unread count |
-| `/notifications/:id/read` | POST | Session | Mark one notification as read |
-| `/notifications/read-all` | POST | Session | Mark all notifications as read |
-| `/forecast` | GET | Session / API key | Capacity forecast (`weeks`, optional `clientId`) with openings and recommendations |
-| `/metrics` | GET | Metrics token | Prometheus exposition for alert operations |
+| Endpoint                      | Method           | Auth              | Description                                                                        |
+| ----------------------------- | ---------------- | ----------------- | ---------------------------------------------------------------------------------- |
+| `/`                           | GET              | Public            | Service greeting                                                                   |
+| `/health`                     | GET              | Public            | Process liveness check with uptime                                                 |
+| `/ready`                      | GET              | Public            | Database readiness check                                                           |
+| `/stats`                      | GET              | API key           | Dashboard counts and alert total                                                   |
+| `/conversations`              | GET              | API key           | Recent conversations with previews                                                 |
+| `/conversations/:id`          | GET              | API key           | Conversation messages                                                              |
+| `/conversations/:id`          | DELETE           | API key           | Delete a conversation                                                              |
+| `/agent/chat`                 | POST             | API key           | Chat with Aya                                                                      |
+| `/agent/chat/stream`          | POST             | API key           | Stream a chat reply over SSE                                                       |
+| `/developers`                 | GET/POST         | Session / API key | List or create developers                                                          |
+| `/developers/:id`             | GET/PATCH/DELETE | Session / API key | Read, update, or delete a developer                                                |
+| `/clients`                    | GET/POST         | Session / API key | List or create clients                                                             |
+| `/clients/:id`                | GET/PATCH/DELETE | Session / API key | Read, update, or delete a client                                                   |
+| `/contracts`                  | GET/POST         | Session / API key | List or create contracts                                                           |
+| `/contracts/:id`              | GET/PATCH/DELETE | Session / API key | Read, update, or delete a contract                                                 |
+| `/assignments`                | GET/POST         | Session / API key | List or create assignments                                                         |
+| `/assignments/:id`            | GET/PATCH/DELETE | Session / API key | Read, update, or delete an assignment                                              |
+| `/performance`                | GET/POST         | Session / API key | List or create performance records                                                 |
+| `/performance/:id`            | GET/PATCH/DELETE | Session / API key | Read, update, or delete a performance record                                       |
+| `/admin/users`                | GET              | Admin             | List workspace users and roles                                                     |
+| `/admin/users/:id/role`       | PATCH            | Admin             | Change a workspace user's role                                                     |
+| `/admin/audit-logs`           | GET              | Admin             | Browse mutation and access audit history                                           |
+| `/alerts`                     | GET              | Session / API key | List persisted staffing alert state                                                |
+| `/alerts/deliveries`          | GET              | Admin             | Inspect webhook delivery attempts and failures                                     |
+| `/admin/alerts/config`        | GET              | Admin             | Inspect effective alert rules and delivery configuration                           |
+| `/admin/alerts/scan`          | POST             | Admin             | Trigger an immediate, audited alert scan                                           |
+| `/notifications`              | GET              | Session           | List the current user's notification inbox                                         |
+| `/notifications/unread-count` | GET              | Session           | Get the current user's unread count                                                |
+| `/notifications/:id/read`     | POST             | Session           | Mark one notification as read                                                      |
+| `/notifications/read-all`     | POST             | Session           | Mark all notifications as read                                                     |
+| `/forecast`                   | GET              | Session / API key | Capacity forecast (`weeks`, optional `clientId`) with openings and recommendations |
+| `/metrics`                    | GET              | Metrics token     | Prometheus exposition for alert operations                                         |
 
 ### Management rules
 
@@ -296,31 +296,31 @@ chunks.
 
 Provider errors are mapped to safe messages:
 
-| Provider status | API response |
-|-----------------|--------------|
-| 401/403 | 502 — check `LLM_API_KEY` |
-| 404 | 502 — check `LLM_MODEL` and `LLM_BASE_URL` |
-| 429 | 429 — rate limit reached |
-| Timeout | 504 — request timed out |
-| Network failure | 502 — provider unreachable |
+| Provider status | API response                               |
+| --------------- | ------------------------------------------ |
+| 401/403         | 502 — check `LLM_API_KEY`                  |
+| 404             | 502 — check `LLM_MODEL` and `LLM_BASE_URL` |
+| 429             | 429 — rate limit reached                   |
+| Timeout         | 504 — request timed out                    |
+| Network failure | 502 — provider unreachable                 |
 
 ## Frontend pages
 
-| Route | Description |
-|-------|-------------|
-| `/` | Dashboard with live stats, quick actions, and embedded chat |
-| `/chat` | Dedicated chat interface |
-| `/developers` | Roster list with search, seniority/availability filters, and CRUD |
-| `/developers/[id]` | Developer profile with skills, assignments, contracts, and performance |
-| `/clients` | Client list with search and CRUD |
-| `/clients/[id]` | Client profile with contacts, assignments, and contracts |
-| `/contracts` | Contract list with status/expiry filters and CRUD |
-| `/assignments` | Assignment list with status/active filters and CRUD |
-| `/performance` | Performance records with developer filter and CRUD |
-| `/notifications` | Alert notification inbox with unread filtering and read state |
-| `/capacity` | Capacity forecast with horizon switcher, openings, backfill recommendations, and bench pool |
-| `/admin/users` | Admin-only workspace user and role management |
-| `/admin/audit-logs` | Admin-only audit history browser |
+| Route               | Description                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `/`                 | Dashboard with live stats, quick actions, and embedded chat                                 |
+| `/chat`             | Dedicated chat interface                                                                    |
+| `/developers`       | Roster list with search, seniority/availability filters, and CRUD                           |
+| `/developers/[id]`  | Developer profile with skills, assignments, contracts, and performance                      |
+| `/clients`          | Client list with search and CRUD                                                            |
+| `/clients/[id]`     | Client profile with contacts, assignments, and contracts                                    |
+| `/contracts`        | Contract list with status/expiry filters and CRUD                                           |
+| `/assignments`      | Assignment list with status/active filters and CRUD                                         |
+| `/performance`      | Performance records with developer filter and CRUD                                          |
+| `/notifications`    | Alert notification inbox with unread filtering and read state                               |
+| `/capacity`         | Capacity forecast with horizon switcher, openings, backfill recommendations, and bench pool |
+| `/admin/users`      | Admin-only workspace user and role management                                               |
+| `/admin/audit-logs` | Admin-only audit history browser                                                            |
 
 The sidebar shows navigation, capability shortcuts, and recent conversation history. Chat state is
 shared through `ChatProvider`, so starting a chat from the dashboard or sidebar stays consistent

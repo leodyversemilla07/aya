@@ -25,20 +25,20 @@ owned accent.
 
 All brand files live in `apps/web/public/brand/`.
 
-| File | Use |
-|------|-----|
-| `aya-logo.svg` | Primary horizontal lockup on light backgrounds |
-| `aya-logo-dark.svg` | Primary horizontal lockup on dark backgrounds |
-| `aya-wordmark.svg` | Wordmark only, light backgrounds |
-| `aya-wordmark-dark.svg` | Wordmark only, dark backgrounds |
-| `aya-logo-stacked.svg` | Stacked lockup, light backgrounds |
-| `aya-logo-stacked-dark.svg` | Stacked lockup, dark backgrounds |
-| `aya-logo-mono.svg` | One-color horizontal lockup (`currentColor`) |
-| `aya-mark.svg` | Mark only, two-color |
-| `aya-mark-mono.svg` | Mark only, one-color (`currentColor`) |
-| `aya-app-icon.svg` | Rounded-square app icon |
-| `apps/web/app/icon.svg` | Next.js app icon route |
-| `apps/web/app/favicon.ico` | Raster favicon (16, 32, 48, 64) |
+| File                        | Use                                            |
+| --------------------------- | ---------------------------------------------- |
+| `aya-logo.svg`              | Primary horizontal lockup on light backgrounds |
+| `aya-logo-dark.svg`         | Primary horizontal lockup on dark backgrounds  |
+| `aya-wordmark.svg`          | Wordmark only, light backgrounds               |
+| `aya-wordmark-dark.svg`     | Wordmark only, dark backgrounds                |
+| `aya-logo-stacked.svg`      | Stacked lockup, light backgrounds              |
+| `aya-logo-stacked-dark.svg` | Stacked lockup, dark backgrounds               |
+| `aya-logo-mono.svg`         | One-color horizontal lockup (`currentColor`)   |
+| `aya-mark.svg`              | Mark only, two-color                           |
+| `aya-mark-mono.svg`         | Mark only, one-color (`currentColor`)          |
+| `aya-app-icon.svg`          | Rounded-square app icon                        |
+| `apps/web/app/icon.svg`     | Next.js app icon route                         |
+| `apps/web/app/favicon.ico`  | Raster favicon (16, 32, 48, 64)                |
 
 ### When to use which
 
@@ -50,12 +50,12 @@ All brand files live in `apps/web/public/brand/`.
 
 ## Color
 
-| Token | Hex | Use |
-|-------|-----|-----|
-| Ink | `#0B0B0F` | Primary logo color on light backgrounds |
-| Warm white | `#F5F5F4` | Logo color on dark backgrounds |
-| Emerald | `#12B886` | Accent dot on light backgrounds |
-| Emerald bright | `#34D399` | Accent dot on dark backgrounds |
+| Token          | Hex       | Use                                     |
+| -------------- | --------- | --------------------------------------- |
+| Ink            | `#0B0B0F` | Primary logo color on light backgrounds |
+| Warm white     | `#F5F5F4` | Logo color on dark backgrounds          |
+| Emerald        | `#12B886` | Accent dot on light backgrounds         |
+| Emerald bright | `#34D399` | Accent dot on dark backgrounds          |
 
 The emerald accent is decorative. It is **not** safe for body text on white; use ink for text and
 reserve emerald for the dot, focus states, and small highlights.
@@ -76,13 +76,13 @@ Do not place text, rules, or other logos inside that space.
 
 ## Minimum sizes
 
-| Asset | Minimum width | Notes |
-|-------|---------------|-------|
-| Mark | 16 px | Favicon floor |
-| Wordmark | 64 px | Below this, use the mark |
-| Horizontal lockup | 96 px | Below this, use the mark |
-| Stacked lockup | 72 px | Below this, use the mark |
-| App icon | 16 px | 32 px recommended |
+| Asset             | Minimum width | Notes                    |
+| ----------------- | ------------- | ------------------------ |
+| Mark              | 16 px         | Favicon floor            |
+| Wordmark          | 64 px         | Below this, use the mark |
+| Horizontal lockup | 96 px         | Below this, use the mark |
+| Stacked lockup    | 72 px         | Below this, use the mark |
+| App icon          | 16 px         | 32 px recommended        |
 
 ## Usage rules
 

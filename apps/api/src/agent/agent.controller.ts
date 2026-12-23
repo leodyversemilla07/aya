@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { getServerEnv } from '@workspace/env';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { z } from 'zod';
 import type { AuthenticatedRequest } from '../auth/request';
 import { LlmError } from '../llm/llm.service';

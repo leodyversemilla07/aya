@@ -1,8 +1,5 @@
 'use client';
 
-import { useWorkspaceAccess } from '@/lib/access';
-import { apiRequest } from '@/lib/api';
-import type { Paginated, WorkspaceUserRecord } from '@/lib/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@workspace/ui/components/badge';
 import { Card } from '@workspace/ui/components/card';
@@ -22,7 +19,10 @@ import {
   TableRow,
 } from '@workspace/ui/components/table';
 import { Loader2 } from 'lucide-react';
-import { EmptyRows, LoadingRows, ManagementPage, QueryError, formatDate } from '../management/ui';
+import { useWorkspaceAccess } from '@/lib/access';
+import { apiRequest } from '@/lib/api';
+import type { Paginated, WorkspaceUserRecord } from '@/lib/types';
+import { EmptyRows, formatDate, LoadingRows, ManagementPage, QueryError } from '../management/ui';
 
 const ROLE_DESCRIPTIONS = {
   admin: 'Full access, including user roles and audit history.',

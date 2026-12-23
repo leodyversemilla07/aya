@@ -107,7 +107,7 @@ describe('Background staffing alerts (e2e)', () => {
         title: 'Staffing alert opened',
         severity: 'medium',
       });
-      const sessionRequest = {
+      const _sessionRequest = {
         auth: { user: { id: user.id } },
       } as unknown as AuthenticatedRequest;
       const beforeRead = await notifications.list(user.id, {

@@ -1,11 +1,10 @@
 'use client';
 
-import { type VariantProps, cva } from 'class-variance-authority';
-import { cn } from 'cn';
-import { useMemo } from 'react';
-
 import { Label } from '@workspace/ui/components/label';
 import { Separator } from '@workspace/ui/components/separator';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { cn } from 'cn';
+import { useMemo } from 'react';
 
 function FieldSet({ className, ...props }: React.ComponentProps<'fieldset'>) {
   return (
@@ -214,13 +213,13 @@ function FieldError({
 
 export {
   Field,
-  FieldLabel,
+  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
+  FieldLabel,
   FieldLegend,
   FieldSeparator,
   FieldSet,
-  FieldContent,
   FieldTitle,
 };

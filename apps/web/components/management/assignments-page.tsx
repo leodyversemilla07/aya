@@ -1,10 +1,5 @@
 'use client';
 
-import { useWorkspaceAccess } from '@/lib/access';
-import { apiRequest } from '@/lib/api';
-import { assignmentsQuery } from '@/lib/queries';
-import type { AssignmentRecord } from '@/lib/types';
-import { useUrlFilterState } from '@/lib/url-state';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@workspace/ui/components/button';
 import { Card } from '@workspace/ui/components/card';
@@ -25,15 +20,20 @@ import {
 } from '@workspace/ui/components/table';
 import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useWorkspaceAccess } from '@/lib/access';
+import { apiRequest } from '@/lib/api';
+import { assignmentsQuery } from '@/lib/queries';
+import type { AssignmentRecord } from '@/lib/types';
+import { useUrlFilterState } from '@/lib/url-state';
 import { AssignmentFormDialog } from './assignment-form';
 import {
   ConfirmDelete,
   EmptyRows,
+  formatDate,
   LoadingRows,
   ManagementPage,
   QueryError,
   StatusBadge,
-  formatDate,
 } from './ui';
 
 const STATUSES = ['active', 'ending', 'transition', 'completed'] as const;

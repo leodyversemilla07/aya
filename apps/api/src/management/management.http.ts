@@ -26,17 +26,23 @@ export function parseOrThrow<Schema extends z.ZodTypeAny>(
  * P2025 = record not found.
  */
 export function rethrowPrismaError(error: unknown, entity: string): never {
+  if (!(error instanceof Error)) {
+    throw new Error('Unknown error', { cause: error });
+  }
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === 'P2002') {
-      const target = Array.isArray(error.meta?.target)
-        ? error.meta.target.join(', ')
-        : String(error.meta?.target ?? 'a unique field');
+    const prismaError = error as Prisma.PrismaClientKnownRequestError & {
+      meta?: { target?: unknown };
+    };
+    if (prismaError.code === 'P2002') {
+      const target = Array.isArray(prismaError.meta?.target)
+        ? prismaError.meta.target.join(', ')
+        : String(prismaError.meta?.target ?? 'a unique field');
       throw new ConflictException(`${entity} already exists (${target}).`);
     }
-    if (error.code === 'P2003') {
+    if (prismaError.code === 'P2003') {
       throw new BadRequestException(`${entity} references a record that does not exist.`);
     }
-    if (error.code === 'P2025') {
+    if (prismaError.code === 'P2025') {
       throw new NotFoundException(`${entity} was not found.`);
     }
   }

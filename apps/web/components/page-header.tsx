@@ -10,11 +10,11 @@ import { cn } from '@workspace/ui/lib/utils';
 
 export function PageHeader({
   title,
-  subtitle,
   className,
+  ..._rest
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   className?: string;
 }) {
   return (

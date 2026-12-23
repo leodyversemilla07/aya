@@ -1,10 +1,5 @@
 'use client';
 
-import { useWorkspaceAccess } from '@/lib/access';
-import { apiRequest } from '@/lib/api';
-import { developersQuery, performanceQuery } from '@/lib/queries';
-import type { PerformanceRecord } from '@/lib/types';
-import { useUrlFilterState } from '@/lib/url-state';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@workspace/ui/components/button';
 import { Card } from '@workspace/ui/components/card';
@@ -25,6 +20,11 @@ import {
 } from '@workspace/ui/components/table';
 import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useWorkspaceAccess } from '@/lib/access';
+import { apiRequest } from '@/lib/api';
+import { developersQuery, performanceQuery } from '@/lib/queries';
+import type { PerformanceRecord } from '@/lib/types';
+import { useUrlFilterState } from '@/lib/url-state';
 import { PerformanceFormDialog } from './performance-form';
 import { ConfirmDelete, EmptyRows, LoadingRows, ManagementPage, QueryError } from './ui';
 

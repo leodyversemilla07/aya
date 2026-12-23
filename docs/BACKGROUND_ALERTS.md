@@ -9,10 +9,10 @@ This document explains how to run the worker, interpret its state, and verify we
 
 ## Alert rules
 
-| Type | Condition | Severity |
-|------|-----------|----------|
-| Bench | Developer has been unassigned for more than 14 days | High after 30 days; otherwise medium |
-| Contract | Started contract expires within 30 days or expired within the previous 30 days | High with fewer than 7 days remaining; otherwise medium |
+| Type        | Condition                                                                                                   | Severity                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Bench       | Developer has been unassigned for more than 14 days                                                         | High after 30 days; otherwise medium                                                    |
+| Contract    | Started contract expires within 30 days or expired within the previous 30 days                              | High with fewer than 7 days remaining; otherwise medium                                 |
 | Performance | Developer's latest record has code quality below 80, PR merge time above 3 days, or client rating below 3.5 | High for quality below 70, merge time above 5 days, or rating below 3; otherwise medium |
 
 The agent and worker call the same alert query service in
@@ -25,12 +25,12 @@ manager asks, so persisted state can be briefly behind a concurrent staffing cha
 Each condition has a stable fingerprint, such as `contract:<contract-id>` or
 `performance:<developer-id>`. Repeated scans update one row instead of creating duplicates.
 
-| Event | When it occurs |
-|-------|----------------|
-| `opened` | A condition is detected for the first time |
-| `updated` | An open alert changes severity |
-| `reopened` | A previously resolved condition returns |
-| `resolved` | A condition is no longer detected |
+| Event      | When it occurs                             |
+| ---------- | ------------------------------------------ |
+| `opened`   | A condition is detected for the first time |
+| `updated`  | An open alert changes severity             |
+| `reopened` | A previously resolved condition returns    |
+| `resolved` | A condition is no longer detected          |
 
 Resolved alerts remain in the database with `status = "resolved"` and a `resolvedAt` timestamp.
 They are not deleted, so operators can inspect history. An alert that returns later is reopened and
@@ -66,15 +66,15 @@ ALERT_WEBHOOK_URL="https://alerts.example.com/aya"
 ALERT_WEBHOOK_SECRET="replace-with-at-least-16-random-characters"
 ```
 
-| Variable | Default | Purpose |
-|----------|---------|---------|
-| `ALERT_SCAN_INTERVAL_MS` | `60000` | Delay between worker scans; minimum 5 seconds |
-| `ALERT_LEASE_SECONDS` | `60` | Database lease duration; minimum 10 seconds |
-| `ALERT_WEBHOOK_URL` | — | HTTP endpoint that receives alert events |
-| `ALERT_WEBHOOK_SECRET` | — | HMAC-SHA256 signing secret; at least 16 characters |
-| `ALERT_WEBHOOK_TIMEOUT_MS` | `10000` | Per-request webhook timeout |
-| `ALERT_WEBHOOK_MAX_ATTEMPTS` | `5` | Maximum delivery attempts |
-| `METRICS_TOKEN` | — | Optional token for the Prometheus endpoint; at least 16 characters |
+| Variable                     | Default | Purpose                                                            |
+| ---------------------------- | ------- | ------------------------------------------------------------------ |
+| `ALERT_SCAN_INTERVAL_MS`     | `60000` | Delay between worker scans; minimum 5 seconds                      |
+| `ALERT_LEASE_SECONDS`        | `60`    | Database lease duration; minimum 10 seconds                        |
+| `ALERT_WEBHOOK_URL`          | —       | HTTP endpoint that receives alert events                           |
+| `ALERT_WEBHOOK_SECRET`       | —       | HMAC-SHA256 signing secret; at least 16 characters                 |
+| `ALERT_WEBHOOK_TIMEOUT_MS`   | `10000` | Per-request webhook timeout                                        |
+| `ALERT_WEBHOOK_MAX_ATTEMPTS` | `5`     | Maximum delivery attempts                                          |
+| `METRICS_TOKEN`              | —       | Optional token for the Prometheus endpoint; at least 16 characters |
 
 The API rejects a configuration that contains only one of `ALERT_WEBHOOK_URL` and
 `ALERT_WEBHOOK_SECRET`. When no webhook is configured, the worker still scans and persists alert
@@ -111,11 +111,11 @@ resolved:
 
 Delivery headers include:
 
-| Header | Value |
-|--------|-------|
+| Header              | Value                                                     |
+| ------------------- | --------------------------------------------------------- |
 | `x-aya-delivery-id` | Stable delivery identifier; use it to deduplicate retries |
-| `x-aya-event` | Lifecycle event |
-| `x-aya-signature` | `sha256=<hex HMAC>` over the exact request body |
+| `x-aya-event`       | Lifecycle event                                           |
+| `x-aya-signature`   | `sha256=<hex HMAC>` over the exact request body           |
 
 Verify the signature before accepting an event:
 
@@ -167,12 +167,12 @@ a destination snapshot, while the administrator API redacts URL credentials and 
 
 Signed-in workspace users can open `/notifications` in the web app or call the notification API:
 
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/notifications` | `GET` | List notifications; supports `unreadOnly`, `limit`, and `offset` |
-| `/notifications/unread-count` | `GET` | Return the current user's unread count |
-| `/notifications/:id/read` | `POST` | Mark one notification as read |
-| `/notifications/read-all` | `POST` | Mark all notifications as read for the current user |
+| Endpoint                      | Method | Purpose                                                          |
+| ----------------------------- | ------ | ---------------------------------------------------------------- |
+| `/notifications`              | `GET`  | List notifications; supports `unreadOnly`, `limit`, and `offset` |
+| `/notifications/unread-count` | `GET`  | Return the current user's unread count                           |
+| `/notifications/:id/read`     | `POST` | Mark one notification as read                                    |
+| `/notifications/read-all`     | `POST` | Mark all notifications as read for the current user              |
 
 The sidebar bell shows the unread count and refreshes it every 30 seconds. Read state is independent
 for every account. API-key clients do not have a personal inbox and receive `403` from these routes.
@@ -230,13 +230,13 @@ database lease, but a single active worker is normally sufficient. Deploy the wo
 
 ## Troubleshooting
 
-| Symptom | Checks |
-|---------|--------|
-| No alert rows appear | Run `pnpm run worker:alerts:once`; verify migrations were applied and `DATABASE_URL` is shared with the API |
-| Rows remain pending | Confirm `ALERT_WEBHOOK_URL` and `ALERT_WEBHOOK_SECRET` are both set; inspect `nextAttemptAt` and `lastError` in `/alerts/deliveries` |
-| Repeated webhook calls | The endpoint likely failed after accepting the event; deduplicate by `x-aya-delivery-id` |
-| Signature verification fails | Verify the exact raw body and confirm the worker and receiver use the same secret |
-| Only one worker scans | This is expected; the other replica skips iterations while the database lease is active |
+| Symptom                      | Checks                                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| No alert rows appear         | Run `pnpm run worker:alerts:once`; verify migrations were applied and `DATABASE_URL` is shared with the API                          |
+| Rows remain pending          | Confirm `ALERT_WEBHOOK_URL` and `ALERT_WEBHOOK_SECRET` are both set; inspect `nextAttemptAt` and `lastError` in `/alerts/deliveries` |
+| Repeated webhook calls       | The endpoint likely failed after accepting the event; deduplicate by `x-aya-delivery-id`                                             |
+| Signature verification fails | Verify the exact raw body and confirm the worker and receiver use the same secret                                                    |
+| Only one worker scans        | This is expected; the other replica skips iterations while the database lease is active                                              |
 
 ## Current scope
 

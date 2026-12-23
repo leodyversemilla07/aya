@@ -1,8 +1,5 @@
 'use client';
 
-import { apiRequest } from '@/lib/api';
-import { findDuplicateSkillNames } from '@/lib/skills';
-import type { DeveloperSummary, SkillRecord } from '@/lib/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@workspace/ui/components/button';
 import {
@@ -23,6 +20,9 @@ import {
 } from '@workspace/ui/components/select';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { apiRequest } from '@/lib/api';
+import { findDuplicateSkillNames } from '@/lib/skills';
+import type { DeveloperSummary, SkillRecord } from '@/lib/types';
 import { Field, FormError, toDateInput } from './ui';
 
 const SENIORITIES = ['junior', 'mid', 'senior', 'lead'] as const;

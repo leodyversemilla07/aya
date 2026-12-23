@@ -1,7 +1,5 @@
 'use client';
 
-import { apiRequest } from '@/lib/api';
-import type { AuditLogRecord, Paginated } from '@/lib/types';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@workspace/ui/components/badge';
 import { Card } from '@workspace/ui/components/card';
@@ -13,6 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from '@workspace/ui/components/table';
+import { apiRequest } from '@/lib/api';
+import type { AuditLogRecord, Paginated } from '@/lib/types';
 import { EmptyRows, LoadingRows, ManagementPage, QueryError } from '../management/ui';
 
 function formatTimestamp(value: string): string {

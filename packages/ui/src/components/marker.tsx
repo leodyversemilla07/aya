@@ -1,6 +1,6 @@
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
-import { type VariantProps, cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
 import type * as React from 'react';
 
@@ -64,4 +64,4 @@ function MarkerContent({ className, ...props }: React.ComponentProps<'span'>) {
   );
 }
 
-export { Marker, MarkerIcon, MarkerContent, markerVariants };
+export { Marker, MarkerContent, MarkerIcon, markerVariants };

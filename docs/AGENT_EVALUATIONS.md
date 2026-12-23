@@ -45,10 +45,10 @@ DATABASE_URL=file:./agent-eval.db pnpm --filter @aya/api run agent:eval -- \
 
 ## Evaluation modes
 
-| Mode | Model source | Network | Intended use |
-|------|--------------|---------|--------------|
-| Replay | Checked-in response fixtures | No | Fast, deterministic CI regression gate |
-| Live | Configured LLM provider | Yes | Prompt, model, and provider comparison |
+| Mode   | Model source                 | Network | Intended use                           |
+| ------ | ---------------------------- | ------- | -------------------------------------- |
+| Replay | Checked-in response fixtures | No      | Fast, deterministic CI regression gate |
+| Live   | Configured LLM provider      | Yes     | Prompt, model, and provider comparison |
 
 Both modes execute the production agent service and real database tools. Live mode changes only the
 model responses; replay mode changes the model decision source.
@@ -67,16 +67,16 @@ Each scenario defines one or more turns with these assertions:
 
 The report aggregates these checks into:
 
-| Metric | Meaning |
-|--------|---------|
-| Scenario pass rate | Scenarios where every assertion passed |
-| Tool selection accuracy | Exact tool-sequence pass rate |
-| Argument validity | Tool calls accepted by their Zod schemas |
+| Metric                    | Meaning                                                 |
+| ------------------------- | ------------------------------------------------------- |
+| Scenario pass rate        | Scenarios where every assertion passed                  |
+| Tool selection accuracy   | Exact tool-sequence pass rate                           |
+| Argument validity         | Tool calls accepted by their Zod schemas                |
 | Argument expectation rate | Required argument subsets present in the selected calls |
-| Grounding rate | Grounding, empty-result, and error-result checks passed |
-| Response accuracy | Required and forbidden response checks passed |
-| Token usage | Provider input, output, and total tokens when reported |
-| Latency | Average and p95 duration per evaluated turn |
+| Grounding rate            | Grounding, empty-result, and error-result checks passed |
+| Response accuracy         | Required and forbidden response checks passed           |
+| Token usage               | Provider input, output, and total tokens when reported  |
+| Latency                   | Average and p95 duration per evaluated turn             |
 
 The replay baseline in `apps/api/evaluation/baseline.json` requires a 100% pass rate and 100% for
 tool selection, schema validity, expected arguments, grounding, and response checks. A regression
@@ -85,20 +85,20 @@ they vary by host.
 
 ## Current scenarios
 
-| Scenario | Behavior covered |
-|----------|------------------|
-| `bench-react-developer` | Skill plus availability filtering |
-| `senior-node-developers` | Skill and seniority filtering |
-| `match-react-typescript-team` | Ranked project matching |
-| `unionbank-utilization` | Client utilization |
-| `contracts-expiring-in-thirty-days` | Bounded contract-expiry lookup |
-| `unionbank-team-performance` | Team performance lookup |
-| `long-bench-alert` | Targeted bench-risk alert |
-| `all-staffing-alerts` | Combined risk scan |
-| `ambiguous-client-contracts` | Clarification after an ambiguous client match |
-| `multi-turn-bench-follow-up` | Context-aware follow-up question |
-| `no-developer-match` | Empty roster result without invented candidates |
-| `unknown-client-error` | Safe handling of a missing client |
+| Scenario                            | Behavior covered                                |
+| ----------------------------------- | ----------------------------------------------- |
+| `bench-react-developer`             | Skill plus availability filtering               |
+| `senior-node-developers`            | Skill and seniority filtering                   |
+| `match-react-typescript-team`       | Ranked project matching                         |
+| `unionbank-utilization`             | Client utilization                              |
+| `contracts-expiring-in-thirty-days` | Bounded contract-expiry lookup                  |
+| `unionbank-team-performance`        | Team performance lookup                         |
+| `long-bench-alert`                  | Targeted bench-risk alert                       |
+| `all-staffing-alerts`               | Combined risk scan                              |
+| `ambiguous-client-contracts`        | Clarification after an ambiguous client match   |
+| `multi-turn-bench-follow-up`        | Context-aware follow-up question                |
+| `no-developer-match`                | Empty roster result without invented candidates |
+| `unknown-client-error`              | Safe handling of a missing client               |
 
 ## Reports
 

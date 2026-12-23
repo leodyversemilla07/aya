@@ -1,6 +1,5 @@
 'use client';
 
-import { PageHeader } from '@/components/page-header';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +17,7 @@ import { Label } from '@workspace/ui/components/label';
 import { cn } from '@workspace/ui/lib/utils';
 import { AlertTriangle, Loader2, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { PageHeader } from '@/components/page-header';
 
 export function ManagementPage({
   title,

@@ -1,10 +1,5 @@
 'use client';
 
-import { useWorkspaceAccess } from '@/lib/access';
-import { apiRequest } from '@/lib/api';
-import { contractsQuery } from '@/lib/queries';
-import type { ContractRecord } from '@/lib/types';
-import { useUrlFilterState } from '@/lib/url-state';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@workspace/ui/components/button';
 import { Card } from '@workspace/ui/components/card';
@@ -25,16 +20,21 @@ import {
 } from '@workspace/ui/components/table';
 import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useWorkspaceAccess } from '@/lib/access';
+import { apiRequest } from '@/lib/api';
+import { contractsQuery } from '@/lib/queries';
+import type { ContractRecord } from '@/lib/types';
+import { useUrlFilterState } from '@/lib/url-state';
 import { ContractFormDialog } from './contract-form';
 import {
   ConfirmDelete,
   EmptyRows,
+  formatDate,
+  formatMoney,
   LoadingRows,
   ManagementPage,
   QueryError,
   StatusBadge,
-  formatDate,
-  formatMoney,
 } from './ui';
 
 export function ContractsPage() {

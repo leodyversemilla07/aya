@@ -1,7 +1,5 @@
 'use client';
 
-import { apiRequest } from '@/lib/api';
-import type { ClientDetail, ContactRecord } from '@/lib/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@workspace/ui/components/button';
 import {
@@ -15,6 +13,8 @@ import {
 import { Input } from '@workspace/ui/components/input';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { apiRequest } from '@/lib/api';
+import type { ClientDetail, ContactRecord } from '@/lib/types';
 import { Field, FormError } from './ui';
 
 type ContactRow = {

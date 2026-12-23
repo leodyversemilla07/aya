@@ -1,4 +1,4 @@
-import { type Page, expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 const API_URL = 'http://localhost:3001';
 const API_KEY = 'playwright-api-key';

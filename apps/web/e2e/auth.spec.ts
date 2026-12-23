@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { TEST_PASSWORD, signUp } from './helpers';
+import { signUp, TEST_PASSWORD } from './helpers';
 
 test.describe('authentication', () => {
   test('redirects unauthenticated visitors to sign in', async ({ page }) => {

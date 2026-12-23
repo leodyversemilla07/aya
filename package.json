@@ -33,10 +33,11 @@
     "db:studio": "pnpm --filter @workspace/db run studio"
   },
   "devDependencies": {
-    "@biomejs/biome": "^1.9.4",
+    "@biomejs/biome": "^2.6.11",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "@workspace/typescript-config": "workspace:*",
-    "turbo": "^2.11.10",
-    "typescript": "5.9.3"
+    "turbo": "^2.11.17",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "packageManager": "pnpm@12.16.1",
   "engines": {

@@ -11,17 +11,23 @@ export function createTestQueryClient(): QueryClient {
   });
 }
 
+function Wrapper({ children, queryClient }: { children: ReactNode; queryClient: QueryClient }) {
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+}
+
 export function renderWithQueryClient(
   ui: ReactElement,
   options?: Omit<RenderOptions, 'wrapper'>,
 ): ReturnType<typeof render> & { queryClient: QueryClient } {
   const queryClient = createTestQueryClient();
 
-  function Wrapper({ children }: { children: ReactNode }) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-  }
-
-  return { queryClient, ...render(ui, { wrapper: Wrapper, ...options }) };
+  return {
+    queryClient,
+    ...render(ui, {
+      wrapper: (props) => <Wrapper {...props} queryClient={queryClient} />,
+      ...options,
+    }),
+  };
 }
 
 export function jsonResponse(body: unknown, init?: ResponseInit): Response {

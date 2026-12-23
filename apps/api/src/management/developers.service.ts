@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { type Prisma, containsIgnoreCase, prisma } from '@workspace/db';
+import { containsIgnoreCase, type Prisma, prisma } from '@workspace/db';
 import type { z } from 'zod';
 import { type AuditActor, writeAudit } from '../audit/audit';
 import { isCurrentlyAssigned, syncBenchState } from '../domain/bench-state';

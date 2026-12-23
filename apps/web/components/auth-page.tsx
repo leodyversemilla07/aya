@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -7,7 +8,13 @@ export function AuthPage({ children }: { children: ReactNode }) {
       <div className="flex flex-col gap-4 p-6 md:p-10">
         <div className="flex justify-center gap-2 md:justify-start">
           <Link href="/" className="flex items-center gap-2 font-medium">
-            <img src="/brand/aya-logo.svg" alt="Aya" className="h-11 w-auto" />
+            <Image
+              src="/brand/aya-logo.svg"
+              alt="Aya"
+              width={176}
+              height={56}
+              className="h-11 w-auto"
+            />
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-center">
@@ -23,7 +30,13 @@ export function AuthPage({ children }: { children: ReactNode }) {
           AI staff augmentation
         </div>
         <div className="flex flex-1 flex-col items-center justify-center gap-8 py-10">
-          <img src="/brand/aya-logo-stacked-dark.svg" alt="" aria-hidden className="h-56 w-auto" />
+          <Image
+            src="/brand/aya-logo-stacked-dark.svg"
+            alt=""
+            width={896}
+            height={352}
+            className="h-56 w-auto"
+          />
           <div className="max-w-sm text-center">
             <p className="text-balance text-lg font-medium text-[#F5F5F4]">
               Find the right people. Staff the right projects.

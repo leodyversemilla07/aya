@@ -78,16 +78,16 @@ flowchart LR
   Worker --> Webhook["Signed webhook"]
 ```
 
-| Workspace | Description |
-|-----------|-------------|
-| `apps/api` | NestJS 11 backend — agent loop, LLM tool calling, auth, Prisma ORM |
-| `apps/web` | Next.js 16 frontend — dashboard and chat UI |
-| `packages/ai` | Unified multi-provider LLM client and provider registry |
-| `packages/auth` | Shared Better Auth configuration and session handlers |
-| `packages/db` | Shared Prisma schema, SQLite/PostgreSQL migrations, and seed data |
-| `packages/env` | Runtime-validated server and web environment configuration |
-| `packages/ui` | shadcn/ui component library |
-| `packages/typescript-config` | Shared TypeScript configuration |
+| Workspace                    | Description                                                        |
+| ---------------------------- | ------------------------------------------------------------------ |
+| `apps/api`                   | NestJS 11 backend — agent loop, LLM tool calling, auth, Prisma ORM |
+| `apps/web`                   | Next.js 16 frontend — dashboard and chat UI                        |
+| `packages/ai`                | Unified multi-provider LLM client and provider registry            |
+| `packages/auth`              | Shared Better Auth configuration and session handlers              |
+| `packages/db`                | Shared Prisma schema, SQLite/PostgreSQL migrations, and seed data  |
+| `packages/env`               | Runtime-validated server and web environment configuration         |
+| `packages/ui`                | shadcn/ui component library                                        |
+| `packages/typescript-config` | Shared TypeScript configuration                                    |
 
 Users sign in through Better Auth at `/sign-in` or `/sign-up`. Sessions are stored in the shared
 Prisma database and held in secure HttpOnly cookies. The browser calls the NestJS API directly
@@ -111,15 +111,15 @@ human user.
 
 ## Tech stack
 
-| Layer | Technology |
-|-------|------------|
-| Backend | NestJS 11, Prisma 6, SQLite (development/tests) or PostgreSQL (production) |
-| Frontend | Next.js 16, React 19, shadcn/ui (Base UI), Tailwind CSS, react-markdown |
-| LLM | Shared `@workspace/ai` package (OpenAI, OpenRouter, OpenCode Zen, Anthropic, Google Gemini, custom OpenAI-compatible) |
-| Validation | Zod 4 |
-| Auth | Better Auth email/password sessions + API-key compatibility |
-| Tooling | Biome (lint + format), Jest (API), Vitest + RTL (web), Playwright (browser E2E), Turborepo, pnpm 12.16 |
-| CI | GitHub Actions on Node.js 24 |
+| Layer      | Technology                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------------- |
+| Backend    | NestJS 11, Prisma 6, SQLite (development/tests) or PostgreSQL (production)                                            |
+| Frontend   | Next.js 16, React 19, shadcn/ui (Base UI), Tailwind CSS, react-markdown                                               |
+| LLM        | Shared `@workspace/ai` package (OpenAI, OpenRouter, OpenCode Zen, Anthropic, Google Gemini, custom OpenAI-compatible) |
+| Validation | Zod 4                                                                                                                 |
+| Auth       | Better Auth email/password sessions + API-key compatibility                                                           |
+| Tooling    | Biome (lint + format), Jest (API), Vitest + RTL (web), Playwright (browser E2E), Turborepo, pnpm 12.16                |
+| CI         | GitHub Actions on Node.js 24                                                                                          |
 
 ## Quick start
 
@@ -215,37 +215,37 @@ METRICS_TOKEN=""
 NEXT_PUBLIC_API_URL="http://localhost:3001"
 ```
 
-| Variable | Default | Notes |
-|----------|---------|-------|
-| `DATABASE_URL` | `file:./dev.db` | Relative SQLite paths resolve from `packages/db/prisma`. Use `postgresql://…` for PostgreSQL. |
-| `BETTER_AUTH_SECRET` | — | Required in production. Generate with `openssl rand -base64 32`. |
-| `BETTER_AUTH_URL` | `http://localhost:3000` | Public URL of the web origin. |
-| `ADMIN_EMAILS` | — | Comma-separated emails allowed to self-register as admins in production. |
-| `LLM_PROVIDER` | `opencode-zen` | `openai`, `openrouter`, `opencode-zen`, `anthropic`, `google`, or `custom`. |
-| `LLM_API_KEY` | — | Provider key. Provider-specific keys (`OPENAI_API_KEY`, etc.) also work. |
-| `LLM_BASE_URL` / `LLM_MODEL` | provider default | Override the selected provider's defaults. |
-| `LLM_TIMEOUT_MS` | `60000` | Per-request LLM timeout. |
-| `LLM_MAX_RETRIES` | `2` | Retries for retryable provider failures. |
-| `LLM_MAX_TOKENS` | `4096` | Maximum completion tokens. |
-| `LLM_CONTEXT_WINDOW` | `128000` | Context window size used to estimate context usage in the chat UI. |
-| `AGENT_TIMEOUT_MS` | `180000` | Total deadline for a single agent turn. |
-| `API_PORT` | `3001` | API listen port. |
-| `API_KEY` | — | Legacy single internal client key; `API_KEY` or `API_KEYS` is required. |
-| `API_KEYS` | — | Optional comma-separated additional internal client keys. |
-| `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated allowlist. Do not use `*` with credentials. |
-| `TRUST_PROXY` | `false` | Set `true` when a trusted reverse proxy terminates TLS. |
-| `CHAT_DAILY_QUOTA` | `200` | Chat requests per user/API key per UTC day. `0` disables quotas. |
-| `ALERT_SCAN_INTERVAL_MS` | `60000` | Delay between background alert scans; minimum 5 seconds. |
-| `ALERT_LEASE_SECONDS` | `60` | Database worker lease duration; minimum 10 seconds. |
-| `ALERT_WEBHOOK_URL` | — | Endpoint for signed alert lifecycle events. Requires `ALERT_WEBHOOK_SECRET`. |
-| `ALERT_WEBHOOK_SECRET` | — | HMAC-SHA256 secret, at least 16 characters. Requires `ALERT_WEBHOOK_URL`. |
-| `ALERT_WEBHOOK_TIMEOUT_MS` | `10000` | Per-request webhook timeout. |
-| `ALERT_WEBHOOK_MAX_ATTEMPTS` | `5` | Maximum attempts for a failed delivery. |
-| `METRICS_TOKEN` | — | Optional token for `GET /metrics`; at least 16 characters. The endpoint is disabled when unset. |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:3001` | Only browser-exposed value. |
-| `SEED_FORCE` | `false` | Allow seeding when `NODE_ENV=production`. |
-| `SEED_RESET_CONVERSATIONS` | `false` | Also reset conversations when seeding. |
-| `SEED_RESET_USERS` | `false` | Test-only: delete auth users, sessions, and audit history while seeding. |
+| Variable                     | Default                 | Notes                                                                                           |
+| ---------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`               | `file:./dev.db`         | Relative SQLite paths resolve from `packages/db/prisma`. Use `postgresql://…` for PostgreSQL.   |
+| `BETTER_AUTH_SECRET`         | —                       | Required in production. Generate with `openssl rand -base64 32`.                                |
+| `BETTER_AUTH_URL`            | `http://localhost:3000` | Public URL of the web origin.                                                                   |
+| `ADMIN_EMAILS`               | —                       | Comma-separated emails allowed to self-register as admins in production.                        |
+| `LLM_PROVIDER`               | `opencode-zen`          | `openai`, `openrouter`, `opencode-zen`, `anthropic`, `google`, or `custom`.                     |
+| `LLM_API_KEY`                | —                       | Provider key. Provider-specific keys (`OPENAI_API_KEY`, etc.) also work.                        |
+| `LLM_BASE_URL` / `LLM_MODEL` | provider default        | Override the selected provider's defaults.                                                      |
+| `LLM_TIMEOUT_MS`             | `60000`                 | Per-request LLM timeout.                                                                        |
+| `LLM_MAX_RETRIES`            | `2`                     | Retries for retryable provider failures.                                                        |
+| `LLM_MAX_TOKENS`             | `4096`                  | Maximum completion tokens.                                                                      |
+| `LLM_CONTEXT_WINDOW`         | `128000`                | Context window size used to estimate context usage in the chat UI.                              |
+| `AGENT_TIMEOUT_MS`           | `180000`                | Total deadline for a single agent turn.                                                         |
+| `API_PORT`                   | `3001`                  | API listen port.                                                                                |
+| `API_KEY`                    | —                       | Legacy single internal client key; `API_KEY` or `API_KEYS` is required.                         |
+| `API_KEYS`                   | —                       | Optional comma-separated additional internal client keys.                                       |
+| `CORS_ORIGINS`               | `http://localhost:3000` | Comma-separated allowlist. Do not use `*` with credentials.                                     |
+| `TRUST_PROXY`                | `false`                 | Set `true` when a trusted reverse proxy terminates TLS.                                         |
+| `CHAT_DAILY_QUOTA`           | `200`                   | Chat requests per user/API key per UTC day. `0` disables quotas.                                |
+| `ALERT_SCAN_INTERVAL_MS`     | `60000`                 | Delay between background alert scans; minimum 5 seconds.                                        |
+| `ALERT_LEASE_SECONDS`        | `60`                    | Database worker lease duration; minimum 10 seconds.                                             |
+| `ALERT_WEBHOOK_URL`          | —                       | Endpoint for signed alert lifecycle events. Requires `ALERT_WEBHOOK_SECRET`.                    |
+| `ALERT_WEBHOOK_SECRET`       | —                       | HMAC-SHA256 secret, at least 16 characters. Requires `ALERT_WEBHOOK_URL`.                       |
+| `ALERT_WEBHOOK_TIMEOUT_MS`   | `10000`                 | Per-request webhook timeout.                                                                    |
+| `ALERT_WEBHOOK_MAX_ATTEMPTS` | `5`                     | Maximum attempts for a failed delivery.                                                         |
+| `METRICS_TOKEN`              | —                       | Optional token for `GET /metrics`; at least 16 characters. The endpoint is disabled when unset. |
+| `NEXT_PUBLIC_API_URL`        | `http://localhost:3001` | Only browser-exposed value.                                                                     |
+| `SEED_FORCE`                 | `false`                 | Allow seeding when `NODE_ENV=production`.                                                       |
+| `SEED_RESET_CONVERSATIONS`   | `false`                 | Also reset conversations when seeding.                                                          |
+| `SEED_RESET_USERS`           | `false`                 | Test-only: delete auth users, sessions, and audit history while seeding.                        |
 
 > [!IMPORTANT]
 > `API_KEY` or `API_KEYS` is required in every environment; the API refuses to start without one. Never expose
@@ -261,41 +261,41 @@ The machine-readable contract is served as OpenAPI 3.1 at `/openapi.json`, and a
 reference (Swagger UI) is available at `/docs`. Both are public; the operations they describe still
 require authentication as listed below.
 
-| Endpoint | Method | Auth | Description |
-|----------|--------|------|-------------|
-| `/` | `GET` | Public | Service greeting |
-| `/health` | `GET` | Public | Process liveness check |
-| `/ready` | `GET` | Public | Database readiness check |
-| `/api/auth/*` | `GET`/`POST` | Public / session | Better Auth sign-in, sign-up, and session endpoints |
-| `/stats` | `GET` | Session / API key | Dashboard statistics and alert count |
-| `/conversations` | `GET` | Session / API key | User's recent conversations |
-| `/conversations/:id` | `GET` | Session / API key | User's conversation messages |
-| `/conversations/:id` | `DELETE` | Session / API key | Delete a user's conversation |
-| `/agent/chat` | `POST` | Session / API key | Chat with Aya |
-| `/agent/chat/stream` | `POST` | Session / API key | Stream a chat response over Server-Sent Events |
-| `/developers` | `GET`/`POST` | Session / API key | List or create developers |
-| `/developers/:id` | `GET`/`PATCH`/`DELETE` | Session / API key | Read, update, or delete a developer |
-| `/clients` | `GET`/`POST` | Session / API key | List or create clients |
-| `/clients/:id` | `GET`/`PATCH`/`DELETE` | Session / API key | Read, update, or delete a client |
-| `/contracts` | `GET`/`POST` | Session / API key | List or create contracts |
-| `/contracts/:id` | `GET`/`PATCH`/`DELETE` | Session / API key | Read, update, or delete a contract |
-| `/assignments` | `GET`/`POST` | Session / API key | List or create assignments |
-| `/assignments/:id` | `GET`/`PATCH`/`DELETE` | Session / API key | Read, update, or delete an assignment |
-| `/performance` | `GET`/`POST` | Session / API key | List or create performance records |
-| `/performance/:id` | `GET`/`PATCH`/`DELETE` | Session / API key | Read, update, or delete a performance record |
-| `/admin/users` | `GET` | Admin | List workspace users and roles |
-| `/admin/users/:id/role` | `PATCH` | Admin | Change a workspace user's role |
-| `/admin/audit-logs` | `GET` | Admin | Browse mutation and access audit history |
-| `/alerts` | `GET` | Session / API key | List persisted staffing alert state |
-| `/alerts/deliveries` | `GET` | Admin | Inspect webhook delivery attempts and failures |
-| `/admin/alerts/config` | `GET` | Admin | Inspect effective alert rules and delivery configuration |
-| `/admin/alerts/scan` | `POST` | Admin | Trigger an immediate, audited alert scan |
-| `/notifications` | `GET` | Session | List the signed-in user's notification inbox |
-| `/notifications/unread-count` | `GET` | Session | Get the signed-in user's unread count |
-| `/notifications/:id/read` | `POST` | Session | Mark one notification as read |
-| `/notifications/read-all` | `POST` | Session | Mark all notifications as read |
-| `/forecast` | `GET` | Session / API key | Capacity forecast with openings, bench pool, and backfill recommendations |
-| `/metrics` | `GET` | Metrics token | Prometheus exposition for alert operations |
+| Endpoint                      | Method                 | Auth              | Description                                                               |
+| ----------------------------- | ---------------------- | ----------------- | ------------------------------------------------------------------------- |
+| `/`                           | `GET`                  | Public            | Service greeting                                                          |
+| `/health`                     | `GET`                  | Public            | Process liveness check                                                    |
+| `/ready`                      | `GET`                  | Public            | Database readiness check                                                  |
+| `/api/auth/*`                 | `GET`/`POST`           | Public / session  | Better Auth sign-in, sign-up, and session endpoints                       |
+| `/stats`                      | `GET`                  | Session / API key | Dashboard statistics and alert count                                      |
+| `/conversations`              | `GET`                  | Session / API key | User's recent conversations                                               |
+| `/conversations/:id`          | `GET`                  | Session / API key | User's conversation messages                                              |
+| `/conversations/:id`          | `DELETE`               | Session / API key | Delete a user's conversation                                              |
+| `/agent/chat`                 | `POST`                 | Session / API key | Chat with Aya                                                             |
+| `/agent/chat/stream`          | `POST`                 | Session / API key | Stream a chat response over Server-Sent Events                            |
+| `/developers`                 | `GET`/`POST`           | Session / API key | List or create developers                                                 |
+| `/developers/:id`             | `GET`/`PATCH`/`DELETE` | Session / API key | Read, update, or delete a developer                                       |
+| `/clients`                    | `GET`/`POST`           | Session / API key | List or create clients                                                    |
+| `/clients/:id`                | `GET`/`PATCH`/`DELETE` | Session / API key | Read, update, or delete a client                                          |
+| `/contracts`                  | `GET`/`POST`           | Session / API key | List or create contracts                                                  |
+| `/contracts/:id`              | `GET`/`PATCH`/`DELETE` | Session / API key | Read, update, or delete a contract                                        |
+| `/assignments`                | `GET`/`POST`           | Session / API key | List or create assignments                                                |
+| `/assignments/:id`            | `GET`/`PATCH`/`DELETE` | Session / API key | Read, update, or delete an assignment                                     |
+| `/performance`                | `GET`/`POST`           | Session / API key | List or create performance records                                        |
+| `/performance/:id`            | `GET`/`PATCH`/`DELETE` | Session / API key | Read, update, or delete a performance record                              |
+| `/admin/users`                | `GET`                  | Admin             | List workspace users and roles                                            |
+| `/admin/users/:id/role`       | `PATCH`                | Admin             | Change a workspace user's role                                            |
+| `/admin/audit-logs`           | `GET`                  | Admin             | Browse mutation and access audit history                                  |
+| `/alerts`                     | `GET`                  | Session / API key | List persisted staffing alert state                                       |
+| `/alerts/deliveries`          | `GET`                  | Admin             | Inspect webhook delivery attempts and failures                            |
+| `/admin/alerts/config`        | `GET`                  | Admin             | Inspect effective alert rules and delivery configuration                  |
+| `/admin/alerts/scan`          | `POST`                 | Admin             | Trigger an immediate, audited alert scan                                  |
+| `/notifications`              | `GET`                  | Session           | List the signed-in user's notification inbox                              |
+| `/notifications/unread-count` | `GET`                  | Session           | Get the signed-in user's unread count                                     |
+| `/notifications/:id/read`     | `POST`                 | Session           | Mark one notification as read                                             |
+| `/notifications/read-all`     | `POST`                 | Session           | Mark all notifications as read                                            |
+| `/forecast`                   | `GET`                  | Session / API key | Capacity forecast with openings, bench pool, and backfill recommendations |
+| `/metrics`                    | `GET`                  | Metrics token     | Prometheus exposition for alert operations                                |
 
 ### Chat request
 
@@ -326,13 +326,13 @@ to stdout.
 `POST /agent/chat/stream` accepts the same body as `/agent/chat` and responds with
 `text/event-stream`. Each event carries JSON data:
 
-| Event | Data | Meaning |
-|-------|------|---------|
-| `conversation` | `{ id, title }` | Conversation created or resumed |
-| `status` | `{ message }` | Friendly progress text while tools run |
-| `delta` | `{ content }` | Incremental assistant text |
-| `done` | `{ conversationId, content }` | Final text, already persisted |
-| `error` | `{ message, requestId }` | Safe, user-facing failure message |
+| Event          | Data                          | Meaning                                |
+| -------------- | ----------------------------- | -------------------------------------- |
+| `conversation` | `{ id, title }`               | Conversation created or resumed        |
+| `status`       | `{ message }`                 | Friendly progress text while tools run |
+| `delta`        | `{ content }`                 | Incremental assistant text             |
+| `done`         | `{ conversationId, content }` | Final text, already persisted          |
+| `error`        | `{ message, requestId }`      | Safe, user-facing failure message      |
 
 Comment heartbeats (`: ping`) are sent every 15 seconds to keep proxies from closing idle
 connections. A client disconnect aborts the underlying LLM request. Every provider streams native
@@ -352,13 +352,13 @@ The five management resources share the same shape: `GET /<resource>` returns
 `{ total, limit, offset, items }`, `POST` creates, `GET/:id` reads, `PATCH/:id` updates, and
 `DELETE/:id` deletes. Bodies are validated with Zod and dates use `YYYY-MM-DD`.
 
-| Resource | List filters |
-|----------|--------------|
-| `developers` | `search`, `seniority`, `skill`, `clientId`, `onBench` |
-| `clients` | `search`, `industry` |
-| `contracts` | `status`, `clientId`, `developerId`, `expiringWithin` |
-| `assignments` | `status`, `clientId`, `developerId`, `active` |
-| `performance` | `developerId`, `period` |
+| Resource      | List filters                                          |
+| ------------- | ----------------------------------------------------- |
+| `developers`  | `search`, `seniority`, `skill`, `clientId`, `onBench` |
+| `clients`     | `search`, `industry`                                  |
+| `contracts`   | `status`, `clientId`, `developerId`, `expiringWithin` |
+| `assignments` | `status`, `clientId`, `developerId`, `active`         |
+| `performance` | `developerId`, `period`                               |
 
 All list endpoints accept `limit` (1–200) and `offset`. Updating a developer replaces the submitted
 skill list, and updating a client replaces the submitted contact list. Omitting `skills` or `contacts`
@@ -412,14 +412,14 @@ network failures return `502`.
 
 Aya can call seven tools autonomously:
 
-| Tool | What it does |
-|------|--------------|
-| `query_roster` | Search developers by skills, availability, seniority, or client |
-| `match_developers` | Rank best-fit developers for a project requirement |
-| `get_utilization` | Team utilization metrics (active vs bench) |
-| `check_contracts` | Contract status, billing rates, and upcoming renewals |
-| `get_performance` | Developer or team performance data |
-| `get_alerts` | Proactive risk alerts (bench time, expiring contracts, performance) |
+| Tool                | What it does                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| `query_roster`      | Search developers by skills, availability, seniority, or client                                    |
+| `match_developers`  | Rank best-fit developers for a project requirement                                                 |
+| `get_utilization`   | Team utilization metrics (active vs bench)                                                         |
+| `check_contracts`   | Contract status, billing rates, and upcoming renewals                                              |
+| `get_performance`   | Developer or team performance data                                                                 |
+| `get_alerts`        | Proactive risk alerts (bench time, expiring contracts, performance)                                |
 | `forecast_capacity` | Weekly capacity forecast with ranked backfill recommendations for an 8-week (or 1–26 week) horizon |
 
 `get_alerts` and the background worker use the same alert query service, so chat answers and
@@ -502,34 +502,34 @@ pnpm run db:studio    # browse data in Prisma Studio
 
 ## Scripts
 
-| Script | Description |
-|--------|-------------|
-| `pnpm run dev` | Start all apps in development mode |
-| `pnpm run build` | Production build for all workspaces |
-| `pnpm run lint` | Check with Biome |
-| `pnpm run lint:fix` | Apply safe and unsafe Biome fixes |
-| `pnpm run format` | Format with Biome |
-| `pnpm run typecheck` | TypeScript type checking |
-| `pnpm run test` | API unit tests (Jest) and web unit/component tests (Vitest) |
-| `pnpm run test:e2e` | API end-to-end and tool integration tests |
-| `pnpm run test:e2e:web` | Playwright browser tests against the production build |
-| `pnpm run agent:eval` | Run deterministic agent evaluation scenarios |
-| `pnpm run agent:eval:live` | Run agent evaluations against the configured LLM provider |
-| `pnpm run worker:alerts` | Run the background alert worker in development |
-| `pnpm run worker:alerts:once` | Run one background alert scan and delivery iteration |
-| `pnpm run worker:alerts:prod` | Run the compiled background alert worker |
-| `pnpm run worker:alerts:prod:once` | Run one compiled alert scan and delivery iteration |
-| `pnpm run audit` | Audit production dependencies |
-| `pnpm run audit:all` | Audit all dependencies, including tooling |
-| `pnpm run db:generate` | Generate the Prisma client |
-| `pnpm run db:push` | Push the Prisma schema to the local database |
-| `pnpm run db:migrate` | Create a development migration |
-| `pnpm run db:migrate:deploy` | Apply committed migrations (SQLite or PostgreSQL) |
-| `pnpm run db:drift` | Verify committed SQLite migrations match the Prisma schema |
-| `pnpm run db:postgres:sync` | Regenerate the PostgreSQL schema from the SQLite schema |
-| `pnpm run db:postgres:check` | Fail if the generated PostgreSQL schema is stale |
-| `pnpm run db:seed` | Seed demo data |
-| `pnpm run db:studio` | Open Prisma Studio |
+| Script                             | Description                                                 |
+| ---------------------------------- | ----------------------------------------------------------- |
+| `pnpm run dev`                     | Start all apps in development mode                          |
+| `pnpm run build`                   | Production build for all workspaces                         |
+| `pnpm run lint`                    | Check with Biome                                            |
+| `pnpm run lint:fix`                | Apply safe and unsafe Biome fixes                           |
+| `pnpm run format`                  | Format with Biome                                           |
+| `pnpm run typecheck`               | TypeScript type checking                                    |
+| `pnpm run test`                    | API unit tests (Jest) and web unit/component tests (Vitest) |
+| `pnpm run test:e2e`                | API end-to-end and tool integration tests                   |
+| `pnpm run test:e2e:web`            | Playwright browser tests against the production build       |
+| `pnpm run agent:eval`              | Run deterministic agent evaluation scenarios                |
+| `pnpm run agent:eval:live`         | Run agent evaluations against the configured LLM provider   |
+| `pnpm run worker:alerts`           | Run the background alert worker in development              |
+| `pnpm run worker:alerts:once`      | Run one background alert scan and delivery iteration        |
+| `pnpm run worker:alerts:prod`      | Run the compiled background alert worker                    |
+| `pnpm run worker:alerts:prod:once` | Run one compiled alert scan and delivery iteration          |
+| `pnpm run audit`                   | Audit production dependencies                               |
+| `pnpm run audit:all`               | Audit all dependencies, including tooling                   |
+| `pnpm run db:generate`             | Generate the Prisma client                                  |
+| `pnpm run db:push`                 | Push the Prisma schema to the local database                |
+| `pnpm run db:migrate`              | Create a development migration                              |
+| `pnpm run db:migrate:deploy`       | Apply committed migrations (SQLite or PostgreSQL)           |
+| `pnpm run db:drift`                | Verify committed SQLite migrations match the Prisma schema  |
+| `pnpm run db:postgres:sync`        | Regenerate the PostgreSQL schema from the SQLite schema     |
+| `pnpm run db:postgres:check`       | Fail if the generated PostgreSQL schema is stale            |
+| `pnpm run db:seed`                 | Seed demo data                                              |
+| `pnpm run db:studio`               | Open Prisma Studio                                          |
 
 ## Testing
 
@@ -574,14 +574,14 @@ The PostgreSQL job also verifies migrations and schema drift against a clean dat
 
 ## LLM providers
 
-| Provider | Default base URL | Default model | Streaming |
-|----------|------------------|---------------|-----------|
-| `opencode-zen` | `https://opencode.ai/zen/v1` | `minimax-m2.5-free` | Native SSE |
-| `openai` | `https://api.openai.com/v1` | `gpt-4o-mini` | Native SSE |
-| `openrouter` | `https://openrouter.ai/api/v1` | `google/gemma-4-26b-a4b-it:free` | Native SSE |
-| `anthropic` | `https://api.anthropic.com` | `claude-sonnet-4-5` | Native Messages API SSE |
-| `google` | `https://generativelanguage.googleapis.com/v1beta` | `gemini-2.5-flash` | Native Gemini SSE |
-| `custom` | `http://localhost:3000/v1` | `default` | Native SSE |
+| Provider       | Default base URL                                   | Default model                    | Streaming               |
+| -------------- | -------------------------------------------------- | -------------------------------- | ----------------------- |
+| `opencode-zen` | `https://opencode.ai/zen/v1`                       | `minimax-m2.5-free`              | Native SSE              |
+| `openai`       | `https://api.openai.com/v1`                        | `gpt-4o-mini`                    | Native SSE              |
+| `openrouter`   | `https://openrouter.ai/api/v1`                     | `google/gemma-4-26b-a4b-it:free` | Native SSE              |
+| `anthropic`    | `https://api.anthropic.com`                        | `claude-sonnet-4-5`              | Native Messages API SSE |
+| `google`       | `https://generativelanguage.googleapis.com/v1beta` | `gemini-2.5-flash`               | Native Gemini SSE       |
+| `custom`       | `http://localhost:3000/v1`                         | `default`                        | Native SSE              |
 
 Set `LLM_PROVIDER` and `LLM_API_KEY` to switch providers, or override `LLM_BASE_URL` and
 `LLM_MODEL`. Provider factories are also exported from `@workspace/ai/providers/*` when an

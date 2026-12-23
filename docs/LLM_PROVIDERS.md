@@ -17,35 +17,35 @@ LLM_BASE_URL="https://api.anthropic.com"
 LLM_MODEL="claude-sonnet-4-5"
 ```
 
-| Variable | Purpose |
-|----------|---------|
-| `LLM_PROVIDER` | `openai`, `openrouter`, `opencode-zen`, `anthropic`, `google`, or `custom` |
-| `LLM_API_KEY` | Primary credential. Provider-specific keys (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, …) are used as a fallback |
-| `LLM_BASE_URL` | Overrides the provider base URL. Use it for proxies, gateways, and local mocks |
-| `LLM_MODEL` | Overrides the provider default model |
-| `LLM_TIMEOUT_MS` | Total request/stream timeout. Default `60000` |
-| `LLM_MAX_RETRIES` | Retries for retryable failures before the first token. Default `2` |
-| `LLM_MAX_TOKENS` | Maximum output tokens per completion. Default `4096` |
+| Variable          | Purpose                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `LLM_PROVIDER`    | `openai`, `openrouter`, `opencode-zen`, `anthropic`, `google`, or `custom`                                   |
+| `LLM_API_KEY`     | Primary credential. Provider-specific keys (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, …) are used as a fallback |
+| `LLM_BASE_URL`    | Overrides the provider base URL. Use it for proxies, gateways, and local mocks                               |
+| `LLM_MODEL`       | Overrides the provider default model                                                                         |
+| `LLM_TIMEOUT_MS`  | Total request/stream timeout. Default `60000`                                                                |
+| `LLM_MAX_RETRIES` | Retries for retryable failures before the first token. Default `2`                                           |
+| `LLM_MAX_TOKENS`  | Maximum output tokens per completion. Default `4096`                                                         |
 
-| Provider | Default base URL | Default model |
-|----------|------------------|---------------|
-| `opencode-zen` | `https://opencode.ai/zen/v1` | `minimax-m2.5-free` |
-| `openai` | `https://api.openai.com/v1` | `gpt-4o-mini` |
-| `openrouter` | `https://openrouter.ai/api/v1` | `google/gemma-4-26b-a4b-it:free` |
-| `anthropic` | `https://api.anthropic.com` | `claude-sonnet-4-5` |
-| `google` | `https://generativelanguage.googleapis.com/v1beta` | `gemini-2.5-flash` |
-| `custom` | `http://localhost:3000/v1` | `default` |
+| Provider       | Default base URL                                   | Default model                    |
+| -------------- | -------------------------------------------------- | -------------------------------- |
+| `opencode-zen` | `https://opencode.ai/zen/v1`                       | `minimax-m2.5-free`              |
+| `openai`       | `https://api.openai.com/v1`                        | `gpt-4o-mini`                    |
+| `openrouter`   | `https://openrouter.ai/api/v1`                     | `google/gemma-4-26b-a4b-it:free` |
+| `anthropic`    | `https://api.anthropic.com`                        | `claude-sonnet-4-5`              |
+| `google`       | `https://generativelanguage.googleapis.com/v1beta` | `gemini-2.5-flash`               |
+| `custom`       | `http://localhost:3000/v1`                         | `default`                        |
 
 ## Streaming
 
 Every provider streams natively. The agent forwards each delta to `POST /agent/chat/stream` as a
 `delta` event, so the browser renders tokens as they arrive.
 
-| Provider | Endpoint | Wire format |
-|----------|----------|-------------|
-| OpenAI-compatible | `{base}/chat/completions` with `stream: true` | `data:` chunks with `choices[].delta` |
-| Anthropic | `{base}/v1/messages` with `stream: true` | `message_start`, `content_block_start/delta/stop`, `message_delta`, `message_stop` |
-| Google | `{base}/models/{model}:streamGenerateContent?alt=sse` | `data:` chunks with `candidates[].content.parts` |
+| Provider          | Endpoint                                              | Wire format                                                                        |
+| ----------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| OpenAI-compatible | `{base}/chat/completions` with `stream: true`         | `data:` chunks with `choices[].delta`                                              |
+| Anthropic         | `{base}/v1/messages` with `stream: true`              | `message_start`, `content_block_start/delta/stop`, `message_delta`, `message_stop` |
+| Google            | `{base}/models/{model}:streamGenerateContent?alt=sse` | `data:` chunks with `candidates[].content.parts`                                   |
 
 Provider-specific behavior:
 
@@ -63,11 +63,11 @@ already rendered.
 
 Tools are declared once and translated per provider:
 
-| Provider | Tool declaration | Assistant tool call | Tool result |
-|----------|------------------|---------------------|-------------|
-| OpenAI-compatible | `tools[].function` | `tool_calls[]` with `tool_call_id` | `role: "tool"` message |
-| Anthropic | `tools[].input_schema` | `tool_use` content block | `tool_result` block with `tool_use_id` |
-| Google | `tools[].functionDeclarations` | `functionCall` part | `functionResponse` part |
+| Provider          | Tool declaration               | Assistant tool call                | Tool result                            |
+| ----------------- | ------------------------------ | ---------------------------------- | -------------------------------------- |
+| OpenAI-compatible | `tools[].function`             | `tool_calls[]` with `tool_call_id` | `role: "tool"` message                 |
+| Anthropic         | `tools[].input_schema`         | `tool_use` content block           | `tool_result` block with `tool_use_id` |
+| Google            | `tools[].functionDeclarations` | `functionCall` part                | `functionResponse` part                |
 
 The agent sends the tool name with each result so Gemini can match a `functionResponse` to its
 function declaration. Anthropic requires `tool_result` blocks to sit in the user turn that follows
@@ -82,11 +82,11 @@ object fails the tool call with a validation error instead of reaching the datab
 `LlmResponse.usage` reports `inputTokens`, `outputTokens`, and `totalTokens` when the provider sends
 usage data:
 
-| Provider | Source |
-|----------|--------|
-| OpenAI-compatible | `usage.prompt_tokens`, `usage.completion_tokens`, `usage.total_tokens` |
-| Anthropic | `message_start` usage for input tokens, `message_delta` usage for output tokens |
-| Google | `usageMetadata.promptTokenCount`, `candidatesTokenCount`, `totalTokenCount` |
+| Provider          | Source                                                                          |
+| ----------------- | ------------------------------------------------------------------------------- |
+| OpenAI-compatible | `usage.prompt_tokens`, `usage.completion_tokens`, `usage.total_tokens`          |
+| Anthropic         | `message_start` usage for input tokens, `message_delta` usage for output tokens |
+| Google            | `usageMetadata.promptTokenCount`, `candidatesTokenCount`, `totalTokenCount`     |
 
 Usage is logged per completion by the agent service and is available to any caller of
 `LlmService.chat` or `LlmService.chatStream`. The API also returns the provider, model, and
@@ -106,11 +106,11 @@ that emits `chat/completions` SSE chunks.
 
 ## Troubleshooting
 
-| Symptom | Checks |
-|---------|--------|
-| `LLM_API_KEY is not configured` | Set `LLM_API_KEY`, or the provider-specific key such as `ANTHROPIC_API_KEY` |
-| `The AI provider rejected the configured API key` | The key is wrong for the selected provider, or `LLM_BASE_URL` points at a different provider |
-| `The AI request timed out` | Raise `LLM_TIMEOUT_MS`, or check whether the provider is queueing the request |
-| Tool call fails validation | Inspect the provider's tool arguments; the agent validates them with Zod before execution |
-| The browser receives one large delta | The provider is being reached through an OpenAI-compatible proxy that buffers responses; use the provider's own endpoint |
-| Blocked by Google with `422` | The request was declined by Gemini safety filters; rephrase the question |
+| Symptom                                           | Checks                                                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `LLM_API_KEY is not configured`                   | Set `LLM_API_KEY`, or the provider-specific key such as `ANTHROPIC_API_KEY`                                              |
+| `The AI provider rejected the configured API key` | The key is wrong for the selected provider, or `LLM_BASE_URL` points at a different provider                             |
+| `The AI request timed out`                        | Raise `LLM_TIMEOUT_MS`, or check whether the provider is queueing the request                                            |
+| Tool call fails validation                        | Inspect the provider's tool arguments; the agent validates them with Zod before execution                                |
+| The browser receives one large delta              | The provider is being reached through an OpenAI-compatible proxy that buffers responses; use the provider's own endpoint |
+| Blocked by Google with `422`                      | The request was declined by Gemini safety filters; rephrase the question                                                 |

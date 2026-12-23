@@ -1,11 +1,5 @@
 import { prisma } from '@workspace/db';
-import {
-  OCCUPIED_ASSIGNMENT_STATUSES,
-  addDays,
-  daysBetween,
-  occupiedAssignmentWhere,
-  startOfToday,
-} from '../domain/staffing';
+import { addDays, daysBetween, occupiedAssignmentWhere, startOfToday } from '../domain/staffing';
 
 export const STAFFING_ALERT_RULES = {
   bench: { minimumDays: 14, highSeverityDays: 30 },

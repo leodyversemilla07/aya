@@ -29,7 +29,9 @@ export class AuthController {
     );
 
     response.status(result.status);
-    result.headers.forEach((value, key) => response.setHeader(key, value));
+    for (const [key, value] of result.headers) {
+      response.setHeader(key, value);
+    }
     response.send(await result.text());
   }
 }

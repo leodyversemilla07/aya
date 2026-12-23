@@ -1,13 +1,8 @@
 'use client';
 
-import type { ChatMessage as ChatMessageType, ChatToolStep } from '@/lib/types';
 import { Bubble, BubbleContent } from '@workspace/ui/components/bubble';
 import { Button } from '@workspace/ui/components/button';
-import {
-  CodeBlock,
-  CodeBlockContent,
-  CodeBlockCopyButton,
-} from '@workspace/ui/components/code-block';
+import { CodeBlock, CodeBlockContent } from '@workspace/ui/components/code-block';
 import {
   Message,
   MessageAvatar,
@@ -28,6 +23,7 @@ import { Bot, Check, Copy, User, Wrench } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import type { ChatMessage as ChatMessageType, ChatToolStep } from '@/lib/types';
 import { ChatCodeBlock } from './chat-code-block';
 
 const TOOL_LABELS: Record<string, string> = {
@@ -40,7 +36,7 @@ const TOOL_LABELS: Record<string, string> = {
   forecast_capacity: 'Forecasting capacity and backfills',
 };
 
-function toolLabel(name: string): string {
+function _toolLabel(name: string): string {
   return TOOL_LABELS[name] ?? `Running ${name}`;
 }
 

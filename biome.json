@@ -1,12 +1,10 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
-  "organizeImports": {
-    "enabled": true
-  },
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "complexity": {
         "noExcessiveCognitiveComplexity": "off"
       },
@@ -39,7 +37,7 @@
   },
   "overrides": [
     {
-      "include": ["apps/api/**"],
+      "includes": ["**/apps/api/**"],
       "linter": {
         "rules": {
           "style": {
@@ -50,23 +48,26 @@
     }
   ],
   "files": {
-    "ignore": [
-      "node_modules",
-      "apps/web/next-env.d.ts",
-      ".migration",
-      "dist",
-      ".next",
-      ".turbo",
-      "coverage",
-      "apps/web/test-results",
-      "apps/web/playwright-report",
-      "apps/web/blob-report",
-      "apps/web/playwright/.cache",
-      "apps/api/evaluation/reports",
-      "*.generated.*",
-      "*.css",
-      "packages/db/prisma/dev.db",
-      "packages/db/prisma/migrations"
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/apps/web/next-env.d.ts",
+      "!**/.migration",
+      "!**/dist",
+      "!**/.next",
+      "!**/.turbo",
+      "!**/coverage",
+      "!**/apps/web/test-results",
+      "!**/apps/web/playwright-report",
+      "!**/apps/web/blob-report",
+      "!**/apps/web/playwright/.cache",
+      "!**/apps/api/evaluation/reports",
+      "!**/*.generated.*",
+      "!**/*.css",
+      "!**/packages/db/prisma/dev.db",
+      "!**/packages/db/prisma/migrations",
+      "!**/packages/db/.prisma/client",
+      "!**/packages/ui/src/components"
     ]
   }
 }

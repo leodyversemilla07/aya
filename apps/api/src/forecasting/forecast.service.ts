@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { prisma } from '@workspace/db';
 import { addDays, startOfToday } from '../domain/staffing';
 import {
+  buildForecast,
   type CapacityForecast,
   DEFAULT_HORIZON_WEEKS,
   MAX_HORIZON_WEEKS,
-  buildForecast,
 } from './forecast';
 
 export interface ForecastOptions {

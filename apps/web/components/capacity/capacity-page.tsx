@@ -1,7 +1,5 @@
 'use client';
 
-import { forecastQuery } from '@/lib/queries';
-import type { CapacityForecast, ForecastOpening } from '@/lib/types';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@workspace/ui/components/badge';
 import { Button } from '@workspace/ui/components/button';
@@ -25,6 +23,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { forecastQuery } from '@/lib/queries';
+import type { CapacityForecast, ForecastOpening } from '@/lib/types';
 
 const timelineChartConfig = {
   onBench: {
@@ -36,6 +36,7 @@ const timelineChartConfig = {
     color: 'var(--chart-2)',
   },
 } satisfies ChartConfig;
+
 import { EmptyRows, LoadingRows, ManagementPage, QueryError } from '../management/ui';
 
 const HORIZONS = [4, 8, 12, 26] as const;
@@ -269,7 +270,7 @@ export function CapacityPage() {
       }
     >
       {forecast.isPending ? (
-        <div className="space-y-4" aria-label="Loading capacity forecast">
+        <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {[0, 1, 2, 3].map((index) => (
               <Card key={index}>

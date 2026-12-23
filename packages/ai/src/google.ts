@@ -86,7 +86,7 @@ export function googleContents(messages: AiMessage[]): GeminiContent[] {
 }
 
 export function buildGoogleBody(
-  config: AiProviderConfig,
+  _config: AiProviderConfig,
   messages: AiMessage[],
   options: AiRequestOptions,
 ): Record<string, unknown> {

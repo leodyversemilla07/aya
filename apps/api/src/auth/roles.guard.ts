@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { AuthenticatedRequest } from './request';
-import { type UserRole, normalizeUserRole } from './roles';
+import { normalizeUserRole, type UserRole } from './roles';
 import { ROLES_KEY } from './roles.decorator';
 
 @Injectable()

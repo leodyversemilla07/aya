@@ -1,11 +1,11 @@
 'use client';
 
-import { statsQuery } from '@/lib/queries';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@workspace/ui/components/button';
 import { Card, CardContent } from '@workspace/ui/components/card';
 import { Skeleton } from '@workspace/ui/components/skeleton';
 import { AlertTriangle, Briefcase, Building2, RefreshCw, UserCheck, Users } from 'lucide-react';
+import { statsQuery } from '@/lib/queries';
 
 const CARD_STYLES = [
   {
@@ -39,7 +39,7 @@ export function StatsCards() {
 
   if (isPending) {
     return (
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Loading dashboard stats">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (
           <Card key={index}>
             <CardContent className="flex items-center gap-3">

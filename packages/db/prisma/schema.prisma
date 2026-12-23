@@ -1,10 +1,10 @@
 generator client {
   provider = "prisma-client-js"
+  output   = "../.prisma/client"
 }
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
 }
 
 model User {

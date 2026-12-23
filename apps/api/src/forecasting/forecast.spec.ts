@@ -1,9 +1,9 @@
 import {
-  type ForecastContract,
-  type ForecastDeveloper,
   availabilityFor,
   buildForecast,
   buildTimeline,
+  type ForecastContract,
+  type ForecastDeveloper,
   scoreCandidate,
 } from './forecast';
 

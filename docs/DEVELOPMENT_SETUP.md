@@ -158,34 +158,34 @@ packages/
 
 ## Available scripts
 
-| Script | Description |
-|--------|-------------|
-| `pnpm run dev` | Start all apps in development mode |
-| `pnpm run build` | Production build for all packages |
-| `pnpm run audit` | Audit production dependencies |
-| `pnpm run audit:all` | Audit all dependencies, including build tooling |
-| `pnpm run lint` | Check with Biome |
-| `pnpm run lint:fix` | Apply safe and unsafe Biome fixes |
-| `pnpm run format` | Format with Biome |
-| `pnpm run typecheck` | TypeScript type checking |
-| `pnpm run test` | API unit tests (Jest) and web unit/component tests (Vitest) |
-| `pnpm run test:e2e` | API end-to-end and tool integration tests |
-| `pnpm run test:e2e:web` | Playwright browser tests against the production build |
-| `pnpm run agent:eval` | Run deterministic agent evaluation scenarios |
-| `pnpm run agent:eval:live` | Run agent evaluations against the configured LLM provider |
-| `pnpm run worker:alerts` | Run the background alert worker in development |
-| `pnpm run worker:alerts:once` | Run one background scan and delivery iteration |
-| `pnpm run worker:alerts:prod` | Run the compiled background alert worker |
-| `pnpm run worker:alerts:prod:once` | Run one compiled alert scan and delivery iteration |
-| `pnpm run db:generate` | Generate the Prisma client |
-| `pnpm run db:push` | Push the Prisma schema to the local database |
-| `pnpm run db:migrate` | Create a development migration |
-| `pnpm run db:migrate:deploy` | Apply committed migrations (SQLite or PostgreSQL) |
-| `pnpm run db:drift` | Verify committed SQLite migrations match the Prisma schema |
-| `pnpm run db:postgres:sync` | Regenerate the PostgreSQL schema from the SQLite schema |
-| `pnpm run db:postgres:check` | Fail if the generated PostgreSQL schema is stale |
-| `pnpm run db:seed` | Seed demo data |
-| `pnpm run db:studio` | Open Prisma Studio |
+| Script                             | Description                                                 |
+| ---------------------------------- | ----------------------------------------------------------- |
+| `pnpm run dev`                     | Start all apps in development mode                          |
+| `pnpm run build`                   | Production build for all packages                           |
+| `pnpm run audit`                   | Audit production dependencies                               |
+| `pnpm run audit:all`               | Audit all dependencies, including build tooling             |
+| `pnpm run lint`                    | Check with Biome                                            |
+| `pnpm run lint:fix`                | Apply safe and unsafe Biome fixes                           |
+| `pnpm run format`                  | Format with Biome                                           |
+| `pnpm run typecheck`               | TypeScript type checking                                    |
+| `pnpm run test`                    | API unit tests (Jest) and web unit/component tests (Vitest) |
+| `pnpm run test:e2e`                | API end-to-end and tool integration tests                   |
+| `pnpm run test:e2e:web`            | Playwright browser tests against the production build       |
+| `pnpm run agent:eval`              | Run deterministic agent evaluation scenarios                |
+| `pnpm run agent:eval:live`         | Run agent evaluations against the configured LLM provider   |
+| `pnpm run worker:alerts`           | Run the background alert worker in development              |
+| `pnpm run worker:alerts:once`      | Run one background scan and delivery iteration              |
+| `pnpm run worker:alerts:prod`      | Run the compiled background alert worker                    |
+| `pnpm run worker:alerts:prod:once` | Run one compiled alert scan and delivery iteration          |
+| `pnpm run db:generate`             | Generate the Prisma client                                  |
+| `pnpm run db:push`                 | Push the Prisma schema to the local database                |
+| `pnpm run db:migrate`              | Create a development migration                              |
+| `pnpm run db:migrate:deploy`       | Apply committed migrations (SQLite or PostgreSQL)           |
+| `pnpm run db:drift`                | Verify committed SQLite migrations match the Prisma schema  |
+| `pnpm run db:postgres:sync`        | Regenerate the PostgreSQL schema from the SQLite schema     |
+| `pnpm run db:postgres:check`       | Fail if the generated PostgreSQL schema is stale            |
+| `pnpm run db:seed`                 | Seed demo data                                              |
+| `pnpm run db:studio`               | Open Prisma Studio                                          |
 
 ## Testing
 
@@ -262,13 +262,13 @@ administrators.
 
 ## LLM providers
 
-| Provider | Default base URL | Default model |
-|----------|------------------|---------------|
-| `opencode-zen` | `https://opencode.ai/zen/v1` | `minimax-m2.5-free` |
-| `openai` | `https://api.openai.com/v1` | `gpt-4o-mini` |
-| `openrouter` | `https://openrouter.ai/api/v1` | `google/gemma-4-26b-a4b-it:free` |
-| `anthropic` | `https://api.anthropic.com` | `claude-sonnet-4-5` |
-| `google` | `https://generativelanguage.googleapis.com/v1beta` | `gemini-2.5-flash` |
+| Provider       | Default base URL                                   | Default model                    |
+| -------------- | -------------------------------------------------- | -------------------------------- |
+| `opencode-zen` | `https://opencode.ai/zen/v1`                       | `minimax-m2.5-free`              |
+| `openai`       | `https://api.openai.com/v1`                        | `gpt-4o-mini`                    |
+| `openrouter`   | `https://openrouter.ai/api/v1`                     | `google/gemma-4-26b-a4b-it:free` |
+| `anthropic`    | `https://api.anthropic.com`                        | `claude-sonnet-4-5`              |
+| `google`       | `https://generativelanguage.googleapis.com/v1beta` | `gemini-2.5-flash`               |
 
 All providers stream natively. Anthropic and Google use their own SSE dialects (Messages API
 content-block events and Gemini `streamGenerateContent` chunks) instead of the OpenAI-compatible

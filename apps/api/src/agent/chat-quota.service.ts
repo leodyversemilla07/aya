@@ -20,9 +20,7 @@ export interface QuotaReservation {
   day: string;
 }
 
-export function quotaSubjectFor(request: {
-  auth?: { user?: { id?: string } } | null;
-}): string {
+export function quotaSubjectFor(request: { auth?: { user?: { id?: string } } | null }): string {
   const userId = request.auth?.user?.id;
   return userId ? `user:${userId}` : 'api-key';
 }
