@@ -29,7 +29,7 @@ export {
   type CaseInsensitiveContainsFilter,
   containsIgnoreCase,
   isPostgresProvider,
-} from './filters.js';
+} from './filters';
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 

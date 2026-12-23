@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { AppModule } from './../src/app.module.js';
+import { AppModule } from './../src/app.module';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -135,7 +135,7 @@ describe('Capacity forecast (e2e)', () => {
   });
 
   it('exposes the forecast to the agent through the forecast_capacity tool', async () => {
-    const { executeTool } = await import('../src/agent/tools.js');
+    const { executeTool } = await import('./../src/agent/tools');
 
     const result = await executeTool('forecast_capacity', { weeks: 4 });
 
@@ -151,7 +151,7 @@ describe('Capacity forecast (e2e)', () => {
   });
 
   it('rejects invalid forecast tool arguments', async () => {
-    const { executeTool } = await import('../src/agent/tools.js');
+    const { executeTool } = await import('./../src/agent/tools');
 
     const result = await executeTool('forecast_capacity', { weeks: 99 });
 

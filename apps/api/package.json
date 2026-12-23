@@ -66,16 +66,33 @@
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
+      "^.+\\.(t|j)s$": [
+        "ts-jest",
+        {
+          "tsconfig": "tsconfig.jest.json"
+        }
+      ]
     },
     "moduleNameMapper": {
       "^@workspace/db$": "<rootDir>/../../../packages/db/src/index.ts",
+      "^@workspace/ai$": "<rootDir>/../../../packages/ai/src/index.ts",
+      "^@workspace/auth$": "<rootDir>/../../../packages/auth/src/index.ts",
       "^@workspace/env$": "<rootDir>/../../../packages/env/src/index.ts",
-      "^\\.\\/filters\\.js$": "<rootDir>/../../../packages/db/src/filters.ts",
+      "^\\.\\/anthropic\\.js$": "<rootDir>/../../../packages/ai/src/anthropic.ts",
+      "^\\.\\/errors\\.js$": "<rootDir>/../../../packages/ai/src/errors.ts",
+      "^\\.\\/google\\.js$": "<rootDir>/../../../packages/ai/src/google.ts",
+      "^\\.\\/http\\.js$": "<rootDir>/../../../packages/ai/src/http.ts",
+      "^\\.\\/parse\\.js$": "<rootDir>/../../../packages/ai/src/parse.ts",
+      "^\\.\\/sse\\.js$": "<rootDir>/../../../packages/ai/src/sse.ts",
+      "^\\.\\/types\\.js$": "<rootDir>/../../../packages/ai/src/types.ts",
+      "^\\.\\/models\\.js$": "<rootDir>/../../../packages/ai/src/models.ts",
+      "^\\.\\/roles\\.js$": "<rootDir>/../../../packages/auth/src/roles.ts",
       "^\\.\\/shared\\.js$": "<rootDir>/../../../packages/env/src/shared.ts",
+      "^\\.\\/auth\\.js$": "<rootDir>/../../../packages/env/src/auth.ts",
       "^\\.\\/server\\.js$": "<rootDir>/../../../packages/env/src/server.ts",
       "^\\.\\/web\\.js$": "<rootDir>/../../../packages/env/src/web.ts",
-      "^\\.\\/auth\\.js$": "<rootDir>/../../../packages/env/src/auth.ts"
+      "^\\.\\/index\\.js$": "<rootDir>/../../../packages/ai/src/index.ts",
+      "^\\.\\/\\.\\/src/(.+)\\.js$": "../$1.ts"
     },
     "collectCoverageFrom": [
       "**/*.(t|j)s"
