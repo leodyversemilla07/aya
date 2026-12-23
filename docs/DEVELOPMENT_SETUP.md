@@ -4,7 +4,7 @@
 
 Aya is an AI-powered staff augmentation management agent:
 
-- **Backend**: NestJS 11 API with Prisma ORM
+- **Backend**: NestJS 12 API with Prisma ORM
 - **Frontend**: Next.js 16 app with shadcn/ui (Base UI primitives, `base-nova` style — components
   live in `packages/ui` and are consumed via `@workspace/ui/components/*`; add new primitives with
   `pnpm exec shadcn add <name> --yes` inside `packages/ui`)

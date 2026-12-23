@@ -11,7 +11,7 @@
 ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-3c873a?style=flat-square)
 [![pnpm](https://img.shields.io/badge/pnpm-12.16-f69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io)
 [![TypeScript](https://img.shields.io/badge/TypeScript-blue?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![NestJS](https://img.shields.io/badge/NestJS-11-e0234e?style=flat-square&logo=nestjs&logoColor=white)](https://nestjs.com)
+[![NestJS](https://img.shields.io/badge/NestJS-12-e0234e?style=flat-square&logo=nestjs&logoColor=white)](https://nestjs.com)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 
 [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Configuration](#configuration) · [API](#api) · [Agent capabilities](#agent-capabilities) · [Background alerts](#background-alerts) · [Scripts](#scripts)
@@ -70,17 +70,17 @@ days?"_ — and return ranked, explainable answers.
 
 ```mermaid
 flowchart LR
-  Browser["Next.js 16 web app<br/>dashboard + chat"] -->|"credentialed Better Auth session"| API["NestJS 11 API"]
+  Browser["Next.js 16 web app<br/>dashboard + chat"] -->|"credentialed Better Auth session"| API["NestJS 12 API"]
   API --> Agent["Agent loop<br/>tool calling + Zod validation"]
   Agent --> LLM["@workspace/ai<br/>multi-provider LLM client"]
-  Agent --> DB[("SQLite / PostgreSQL<br/>via Prisma 6")]
+  Agent --> DB[("SQLite / PostgreSQL<br/>via Prisma 7")]
   Worker["Alert worker<br/>scan + delivery lease"] --> DB
   Worker --> Webhook["Signed webhook"]
 ```
 
 | Workspace                    | Description                                                        |
 | ---------------------------- | ------------------------------------------------------------------ |
-| `apps/api`                   | NestJS 11 backend — agent loop, LLM tool calling, auth, Prisma ORM |
+| `apps/api`                   | NestJS 12 backend — agent loop, LLM tool calling, auth, Prisma ORM |
 | `apps/web`                   | Next.js 16 frontend — dashboard and chat UI                        |
 | `packages/ai`                | Unified multi-provider LLM client and provider registry            |
 | `packages/auth`              | Shared Better Auth configuration and session handlers              |
@@ -113,7 +113,7 @@ human user.
 
 | Layer      | Technology                                                                                                            |
 | ---------- | --------------------------------------------------------------------------------------------------------------------- |
-| Backend    | NestJS 11, Prisma 6, SQLite (development/tests) or PostgreSQL (production)                                            |
+| Backend    | NestJS 12, Prisma 7, SQLite (development/tests) or PostgreSQL (production)                                            |
 | Frontend   | Next.js 16, React 19, shadcn/ui (Base UI), Tailwind CSS, react-markdown                                               |
 | LLM        | Shared `@workspace/ai` package (OpenAI, OpenRouter, OpenCode Zen, Anthropic, Google Gemini, custom OpenAI-compatible) |
 | Validation | Zod 4                                                                                                                 |
@@ -475,7 +475,7 @@ instructions for adding new cases.
 
 ## Database
 
-Prisma 6 targets SQLite for local development and tests, and PostgreSQL for production. The
+Prisma 7 targets SQLite for local development and tests, and PostgreSQL for production. The
 Prisma schema and `DATABASE_URL` select the schema and migration directory automatically; the
 generated `packages/db/prisma/schema.postgresql.prisma` is checked in and verified in CI.
 

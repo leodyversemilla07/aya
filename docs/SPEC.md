@@ -22,16 +22,16 @@ natural language conversation.
 
 | Component       | Technology                                                      | Version |
 | --------------- | --------------------------------------------------------------- | ------- |
-| Backend         | NestJS                                                          | 11      |
+| Backend         | NestJS                                                          | 12      |
 | Frontend        | Next.js                                                         | 16      |
 | Database        | SQLite (dev/test), PostgreSQL (production)                      | 3 / 17  |
-| ORM             | Prisma                                                          | 6       |
+| ORM             | Prisma                                                          | 7       |
 | UI              | shadcn/ui (Base UI primitives, `base-nova` style), Tailwind CSS | latest  |
 | LLM             | OpenAI-compatible API                                           | —       |
 | Validation      | Zod                                                             | 4       |
 | Package manager | pnpm                                                            | 12.16   |
 | Monorepo        | Turborepo                                                       | 2       |
-| Lint/format     | Biome                                                           | 1.9     |
+| Lint/format     | Biome                                                           | 2.6     |
 | Testing         | Jest, Vitest, React Testing Library, Playwright                 | latest  |
 
 ### Project structure
