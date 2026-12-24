@@ -1,0 +1,4006 @@
+[
+  {
+    "id": "table.AlertDelivery",
+    "label": "Create table AlertDelivery",
+    "summary": "Creates table AlertDelivery with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "AlertDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AlertDelivery\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "AlertDelivery"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AlertDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AlertDelivery\"",
+        "sql": "CREATE TABLE \"AlertDelivery\" (\n  \"alertId\" TEXT NOT NULL,\n  \"attemptCount\" INTEGER NOT NULL DEFAULT 0,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"deliveredAt\" TEXT,\n  \"destination\" TEXT,\n  \"event\" TEXT NOT NULL,\n  \"id\" TEXT NOT NULL,\n  \"lastError\" TEXT,\n  \"nextAttemptAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"responseStatus\" INTEGER,\n  \"secret\" TEXT,\n  \"snapshot\" TEXT NOT NULL,\n  \"status\" TEXT NOT NULL DEFAULT 'pending',\n  \"updatedAt\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  FOREIGN KEY (\"alertId\") REFERENCES \"StaffingAlert\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AlertDelivery\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "AlertDelivery"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AlertDelivery\""
+        }
+      },
+      {
+        "description": "verify table \"AlertDelivery\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('AlertDelivery')) = 14 AND (SELECT COUNT(*) FROM pragma_table_info('AlertDelivery') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('alertId', 'text', 1, 0), ('attemptCount', 'integer', 1, 0), ('createdAt', 'text', 1, 0), ('deliveredAt', 'text', 0, 0), ('destination', 'text', 0, 0), ('event', 'text', 1, 0), ('id', 'text', 1, 1), ('lastError', 'text', 0, 0), ('nextAttemptAt', 'text', 1, 0), ('responseStatus', 'integer', 0, 0), ('secret', 'text', 0, 0), ('snapshot', 'text', 1, 0), ('status', 'text', 1, 0), ('updatedAt', 'text', 1, 0))) = 14"
+      }
+    ]
+  },
+  {
+    "id": "table.Assignment",
+    "label": "Create table Assignment",
+    "summary": "Creates table Assignment with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "Assignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Assignment\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Assignment"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Assignment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Assignment\"",
+        "sql": "CREATE TABLE \"Assignment\" (\n  \"clientId\" TEXT NOT NULL,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"developerId\" TEXT NOT NULL,\n  \"endDate\" TEXT,\n  \"githubRepoUrl\" TEXT,\n  \"id\" TEXT NOT NULL,\n  \"jiraBoardUrl\" TEXT,\n  \"projectName\" TEXT NOT NULL,\n  \"startDate\" TEXT NOT NULL,\n  \"status\" TEXT NOT NULL DEFAULT 'active',\n  \"updatedAt\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  FOREIGN KEY (\"clientId\") REFERENCES \"Client\" (\"id\") ON DELETE CASCADE,\n  FOREIGN KEY (\"developerId\") REFERENCES \"Developer\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Assignment\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Assignment"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Assignment\""
+        }
+      },
+      {
+        "description": "verify table \"Assignment\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Assignment')) = 11 AND (SELECT COUNT(*) FROM pragma_table_info('Assignment') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('clientId', 'text', 1, 0), ('createdAt', 'text', 1, 0), ('developerId', 'text', 1, 0), ('endDate', 'text', 0, 0), ('githubRepoUrl', 'text', 0, 0), ('id', 'text', 1, 1), ('jiraBoardUrl', 'text', 0, 0), ('projectName', 'text', 1, 0), ('startDate', 'text', 1, 0), ('status', 'text', 1, 0), ('updatedAt', 'text', 1, 0))) = 11"
+      }
+    ]
+  },
+  {
+    "id": "table.AuditLog",
+    "label": "Create table AuditLog",
+    "summary": "Creates table AuditLog with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "AuditLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AuditLog\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "AuditLog"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AuditLog\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AuditLog\"",
+        "sql": "CREATE TABLE \"AuditLog\" (\n  \"action\" TEXT NOT NULL,\n  \"actorId\" TEXT,\n  \"actorKey\" TEXT,\n  \"actorName\" TEXT NOT NULL,\n  \"actorType\" TEXT NOT NULL,\n  \"afterState\" TEXT,\n  \"beforeState\" TEXT,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"entityId\" TEXT NOT NULL,\n  \"entityType\" TEXT NOT NULL,\n  \"id\" TEXT NOT NULL,\n  \"requestId\" TEXT,\n  PRIMARY KEY (\"id\"),\n  FOREIGN KEY (\"actorId\") REFERENCES \"user\" (\"id\") ON DELETE SET NULL\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AuditLog\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "AuditLog"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AuditLog\""
+        }
+      },
+      {
+        "description": "verify table \"AuditLog\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('AuditLog')) = 12 AND (SELECT COUNT(*) FROM pragma_table_info('AuditLog') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('action', 'text', 1, 0), ('actorId', 'text', 0, 0), ('actorKey', 'text', 0, 0), ('actorName', 'text', 1, 0), ('actorType', 'text', 1, 0), ('afterState', 'text', 0, 0), ('beforeState', 'text', 0, 0), ('createdAt', 'text', 1, 0), ('entityId', 'text', 1, 0), ('entityType', 'text', 1, 0), ('id', 'text', 1, 1), ('requestId', 'text', 0, 0))) = 12"
+      }
+    ]
+  },
+  {
+    "id": "table.ChatUsage",
+    "label": "Create table ChatUsage",
+    "summary": "Creates table ChatUsage with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "ChatUsage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ChatUsage\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "ChatUsage"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ChatUsage\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ChatUsage\"",
+        "sql": "CREATE TABLE \"ChatUsage\" (\n  \"count\" INTEGER NOT NULL DEFAULT 0,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"day\" TEXT NOT NULL,\n  \"id\" TEXT NOT NULL,\n  \"subject\" TEXT NOT NULL,\n  \"updatedAt\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"subject\", \"day\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ChatUsage\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "ChatUsage"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ChatUsage\""
+        }
+      },
+      {
+        "description": "verify table \"ChatUsage\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('ChatUsage')) = 6 AND (SELECT COUNT(*) FROM pragma_table_info('ChatUsage') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('count', 'integer', 1, 0), ('createdAt', 'text', 1, 0), ('day', 'text', 1, 0), ('id', 'text', 1, 1), ('subject', 'text', 1, 0), ('updatedAt', 'text', 1, 0))) = 6"
+      }
+    ]
+  },
+  {
+    "id": "table.Client",
+    "label": "Create table Client",
+    "summary": "Creates table Client with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "Client"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Client\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Client"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Client\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Client\"",
+        "sql": "CREATE TABLE \"Client\" (\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"id\" TEXT NOT NULL,\n  \"industry\" TEXT NOT NULL,\n  \"logoUrl\" TEXT,\n  \"name\" TEXT NOT NULL,\n  \"updatedAt\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"name\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Client\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Client"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Client\""
+        }
+      },
+      {
+        "description": "verify table \"Client\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Client')) = 6 AND (SELECT COUNT(*) FROM pragma_table_info('Client') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('createdAt', 'text', 1, 0), ('id', 'text', 1, 1), ('industry', 'text', 1, 0), ('logoUrl', 'text', 0, 0), ('name', 'text', 1, 0), ('updatedAt', 'text', 1, 0))) = 6"
+      }
+    ]
+  },
+  {
+    "id": "table.Contact",
+    "label": "Create table Contact",
+    "summary": "Creates table Contact with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "Contact"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Contact\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Contact"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Contact\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Contact\"",
+        "sql": "CREATE TABLE \"Contact\" (\n  \"clientId\" TEXT NOT NULL,\n  \"email\" TEXT NOT NULL,\n  \"id\" TEXT NOT NULL,\n  \"name\" TEXT NOT NULL,\n  \"phone\" TEXT,\n  \"role\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"email\"),\n  FOREIGN KEY (\"clientId\") REFERENCES \"Client\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Contact\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Contact"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Contact\""
+        }
+      },
+      {
+        "description": "verify table \"Contact\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Contact')) = 6 AND (SELECT COUNT(*) FROM pragma_table_info('Contact') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('clientId', 'text', 1, 0), ('email', 'text', 1, 0), ('id', 'text', 1, 1), ('name', 'text', 1, 0), ('phone', 'text', 0, 0), ('role', 'text', 1, 0))) = 6"
+      }
+    ]
+  },
+  {
+    "id": "table.Contract",
+    "label": "Create table Contract",
+    "summary": "Creates table Contract with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "Contract"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Contract\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Contract"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Contract\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Contract\"",
+        "sql": "CREATE TABLE \"Contract\" (\n  \"billingRate\" TEXT NOT NULL,\n  \"clientId\" TEXT NOT NULL,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"developerId\" TEXT NOT NULL,\n  \"endDate\" TEXT NOT NULL,\n  \"id\" TEXT NOT NULL,\n  \"startDate\" TEXT NOT NULL,\n  \"status\" TEXT NOT NULL DEFAULT 'active',\n  \"updatedAt\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  FOREIGN KEY (\"clientId\") REFERENCES \"Client\" (\"id\") ON DELETE CASCADE,\n  FOREIGN KEY (\"developerId\") REFERENCES \"Developer\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Contract\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Contract"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Contract\""
+        }
+      },
+      {
+        "description": "verify table \"Contract\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Contract')) = 9 AND (SELECT COUNT(*) FROM pragma_table_info('Contract') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('billingRate', 'text', 1, 0), ('clientId', 'text', 1, 0), ('createdAt', 'text', 1, 0), ('developerId', 'text', 1, 0), ('endDate', 'text', 1, 0), ('id', 'text', 1, 1), ('startDate', 'text', 1, 0), ('status', 'text', 1, 0), ('updatedAt', 'text', 1, 0))) = 9"
+      }
+    ]
+  },
+  {
+    "id": "table.Conversation",
+    "label": "Create table Conversation",
+    "summary": "Creates table Conversation with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "Conversation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Conversation\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Conversation"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Conversation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Conversation\"",
+        "sql": "CREATE TABLE \"Conversation\" (\n  \"accessSubject\" TEXT,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"id\" TEXT NOT NULL,\n  \"title\" TEXT,\n  \"updatedAt\" TEXT NOT NULL,\n  \"userId\" TEXT,\n  PRIMARY KEY (\"id\"),\n  FOREIGN KEY (\"userId\") REFERENCES \"user\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Conversation\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Conversation"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Conversation\""
+        }
+      },
+      {
+        "description": "verify table \"Conversation\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Conversation')) = 6 AND (SELECT COUNT(*) FROM pragma_table_info('Conversation') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('accessSubject', 'text', 0, 0), ('createdAt', 'text', 1, 0), ('id', 'text', 1, 1), ('title', 'text', 0, 0), ('updatedAt', 'text', 1, 0), ('userId', 'text', 0, 0))) = 6"
+      }
+    ]
+  },
+  {
+    "id": "table.Developer",
+    "label": "Create table Developer",
+    "summary": "Creates table Developer with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "Developer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Developer\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Developer"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Developer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Developer\"",
+        "sql": "CREATE TABLE \"Developer\" (\n  \"avatarUrl\" TEXT,\n  \"benchSince\" TEXT,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"email\" TEXT NOT NULL,\n  \"id\" TEXT NOT NULL,\n  \"name\" TEXT NOT NULL,\n  \"role\" TEXT NOT NULL,\n  \"seniority\" TEXT NOT NULL,\n  \"updatedAt\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"email\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Developer\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Developer"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Developer\""
+        }
+      },
+      {
+        "description": "verify table \"Developer\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Developer')) = 9 AND (SELECT COUNT(*) FROM pragma_table_info('Developer') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('avatarUrl', 'text', 0, 0), ('benchSince', 'text', 0, 0), ('createdAt', 'text', 1, 0), ('email', 'text', 1, 0), ('id', 'text', 1, 1), ('name', 'text', 1, 0), ('role', 'text', 1, 0), ('seniority', 'text', 1, 0), ('updatedAt', 'text', 1, 0))) = 9"
+      }
+    ]
+  },
+  {
+    "id": "table.Escalation",
+    "label": "Create table Escalation",
+    "summary": "Creates table Escalation with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "Escalation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Escalation\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Escalation"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Escalation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Escalation\"",
+        "sql": "CREATE TABLE \"Escalation\" (\n  \"alertId\" TEXT NOT NULL,\n  \"channelId\" TEXT NOT NULL,\n  \"escalatedAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"id\" TEXT NOT NULL,\n  \"policyId\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"policyId\", \"channelId\", \"alertId\"),\n  FOREIGN KEY (\"alertId\") REFERENCES \"StaffingAlert\" (\"id\") ON DELETE CASCADE,\n  FOREIGN KEY (\"channelId\") REFERENCES \"EscalationChannel\" (\"id\") ON DELETE CASCADE,\n  FOREIGN KEY (\"policyId\") REFERENCES \"EscalationPolicy\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Escalation\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Escalation"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Escalation\""
+        }
+      },
+      {
+        "description": "verify table \"Escalation\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Escalation')) = 5 AND (SELECT COUNT(*) FROM pragma_table_info('Escalation') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('alertId', 'text', 1, 0), ('channelId', 'text', 1, 0), ('escalatedAt', 'text', 1, 0), ('id', 'text', 1, 1), ('policyId', 'text', 1, 0))) = 5"
+      }
+    ]
+  },
+  {
+    "id": "table.EscalationChannel",
+    "label": "Create table EscalationChannel",
+    "summary": "Creates table EscalationChannel with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "EscalationChannel"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"EscalationChannel\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "EscalationChannel"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"EscalationChannel\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"EscalationChannel\"",
+        "sql": "CREATE TABLE \"EscalationChannel\" (\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"enabled\" INTEGER NOT NULL DEFAULT 1,\n  \"id\" TEXT NOT NULL,\n  \"name\" TEXT NOT NULL,\n  \"updatedAt\" TEXT NOT NULL,\n  \"webhookSecret\" TEXT,\n  \"webhookUrl\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"name\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"EscalationChannel\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "EscalationChannel"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"EscalationChannel\""
+        }
+      },
+      {
+        "description": "verify table \"EscalationChannel\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('EscalationChannel')) = 7 AND (SELECT COUNT(*) FROM pragma_table_info('EscalationChannel') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('createdAt', 'text', 1, 0), ('enabled', 'integer', 1, 0), ('id', 'text', 1, 1), ('name', 'text', 1, 0), ('updatedAt', 'text', 1, 0), ('webhookSecret', 'text', 0, 0), ('webhookUrl', 'text', 1, 0))) = 7"
+      }
+    ]
+  },
+  {
+    "id": "table.EscalationPolicy",
+    "label": "Create table EscalationPolicy",
+    "summary": "Creates table EscalationPolicy with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "EscalationPolicy"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"EscalationPolicy\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "EscalationPolicy"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"EscalationPolicy\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"EscalationPolicy\"",
+        "sql": "CREATE TABLE \"EscalationPolicy\" (\n  \"alertType\" TEXT NOT NULL DEFAULT 'all',\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"enabled\" INTEGER NOT NULL DEFAULT 1,\n  \"escalateAfterMinutes\" INTEGER NOT NULL DEFAULT 60,\n  \"id\" TEXT NOT NULL,\n  \"minSeverity\" TEXT NOT NULL DEFAULT 'medium',\n  \"name\" TEXT NOT NULL,\n  \"repeatMinutes\" INTEGER NOT NULL DEFAULT 0,\n  \"updatedAt\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"name\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"EscalationPolicy\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "EscalationPolicy"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"EscalationPolicy\""
+        }
+      },
+      {
+        "description": "verify table \"EscalationPolicy\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('EscalationPolicy')) = 9 AND (SELECT COUNT(*) FROM pragma_table_info('EscalationPolicy') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('alertType', 'text', 1, 0), ('createdAt', 'text', 1, 0), ('enabled', 'integer', 1, 0), ('escalateAfterMinutes', 'integer', 1, 0), ('id', 'text', 1, 1), ('minSeverity', 'text', 1, 0), ('name', 'text', 1, 0), ('repeatMinutes', 'integer', 1, 0), ('updatedAt', 'text', 1, 0))) = 9"
+      }
+    ]
+  },
+  {
+    "id": "table.EscalationPolicyTarget",
+    "label": "Create table EscalationPolicyTarget",
+    "summary": "Creates table EscalationPolicyTarget with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "EscalationPolicyTarget"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"EscalationPolicyTarget\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "EscalationPolicyTarget"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"EscalationPolicyTarget\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"EscalationPolicyTarget\"",
+        "sql": "CREATE TABLE \"EscalationPolicyTarget\" (\n  \"channelId\" TEXT NOT NULL,\n  \"policyId\" TEXT NOT NULL,\n  PRIMARY KEY (\"policyId\", \"channelId\"),\n  FOREIGN KEY (\"channelId\") REFERENCES \"EscalationChannel\" (\"id\") ON DELETE CASCADE,\n  FOREIGN KEY (\"policyId\") REFERENCES \"EscalationPolicy\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"EscalationPolicyTarget\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "EscalationPolicyTarget"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"EscalationPolicyTarget\""
+        }
+      },
+      {
+        "description": "verify table \"EscalationPolicyTarget\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('EscalationPolicyTarget')) = 2 AND (SELECT COUNT(*) FROM pragma_table_info('EscalationPolicyTarget') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('channelId', 'text', 1, 2), ('policyId', 'text', 1, 1))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "table.Message",
+    "label": "Create table Message",
+    "summary": "Creates table Message with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "Message"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Message\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Message"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Message\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Message\"",
+        "sql": "CREATE TABLE \"Message\" (\n  \"content\" TEXT NOT NULL,\n  \"conversationId\" TEXT NOT NULL,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"id\" TEXT NOT NULL,\n  \"role\" TEXT NOT NULL,\n  \"toolCallId\" TEXT,\n  \"toolCalls\" TEXT,\n  PRIMARY KEY (\"id\"),\n  FOREIGN KEY (\"conversationId\") REFERENCES \"Conversation\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Message\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Message"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Message\""
+        }
+      },
+      {
+        "description": "verify table \"Message\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Message')) = 7 AND (SELECT COUNT(*) FROM pragma_table_info('Message') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('content', 'text', 1, 0), ('conversationId', 'text', 1, 0), ('createdAt', 'text', 1, 0), ('id', 'text', 1, 1), ('role', 'text', 1, 0), ('toolCallId', 'text', 0, 0), ('toolCalls', 'text', 0, 0))) = 7"
+      }
+    ]
+  },
+  {
+    "id": "table.Notification",
+    "label": "Create table Notification",
+    "summary": "Creates table Notification with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "Notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Notification\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Notification"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Notification\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Notification\"",
+        "sql": "CREATE TABLE \"Notification\" (\n  \"alertId\" TEXT NOT NULL,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"deliveryId\" TEXT NOT NULL,\n  \"event\" TEXT NOT NULL,\n  \"id\" TEXT NOT NULL,\n  \"message\" TEXT NOT NULL,\n  \"severity\" TEXT NOT NULL,\n  \"title\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"deliveryId\"),\n  FOREIGN KEY (\"alertId\") REFERENCES \"StaffingAlert\" (\"id\") ON DELETE CASCADE,\n  FOREIGN KEY (\"deliveryId\") REFERENCES \"AlertDelivery\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Notification\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Notification"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Notification\""
+        }
+      },
+      {
+        "description": "verify table \"Notification\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Notification')) = 8 AND (SELECT COUNT(*) FROM pragma_table_info('Notification') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('alertId', 'text', 1, 0), ('createdAt', 'text', 1, 0), ('deliveryId', 'text', 1, 0), ('event', 'text', 1, 0), ('id', 'text', 1, 1), ('message', 'text', 1, 0), ('severity', 'text', 1, 0), ('title', 'text', 1, 0))) = 8"
+      }
+    ]
+  },
+  {
+    "id": "table.NotificationRead",
+    "label": "Create table NotificationRead",
+    "summary": "Creates table NotificationRead with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "NotificationRead"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"NotificationRead\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "NotificationRead"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"NotificationRead\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"NotificationRead\"",
+        "sql": "CREATE TABLE \"NotificationRead\" (\n  \"notificationId\" TEXT NOT NULL,\n  \"readAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"userId\" TEXT NOT NULL,\n  PRIMARY KEY (\"notificationId\", \"userId\"),\n  FOREIGN KEY (\"notificationId\") REFERENCES \"Notification\" (\"id\") ON DELETE CASCADE,\n  FOREIGN KEY (\"userId\") REFERENCES \"user\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"NotificationRead\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "NotificationRead"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"NotificationRead\""
+        }
+      },
+      {
+        "description": "verify table \"NotificationRead\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('NotificationRead')) = 3 AND (SELECT COUNT(*) FROM pragma_table_info('NotificationRead') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('notificationId', 'text', 1, 1), ('readAt', 'text', 1, 0), ('userId', 'text', 1, 2))) = 3"
+      }
+    ]
+  },
+  {
+    "id": "table.Performance",
+    "label": "Create table Performance",
+    "summary": "Creates table Performance with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "Performance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Performance\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Performance"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Performance\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Performance\"",
+        "sql": "CREATE TABLE \"Performance\" (\n  \"clientRating\" REAL,\n  \"codeQuality\" REAL NOT NULL,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"developerId\" TEXT NOT NULL,\n  \"id\" TEXT NOT NULL,\n  \"notes\" TEXT,\n  \"period\" TEXT NOT NULL,\n  \"prMergeTime\" REAL NOT NULL,\n  \"velocity\" REAL NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"developerId\", \"period\"),\n  FOREIGN KEY (\"developerId\") REFERENCES \"Developer\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Performance\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Performance"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Performance\""
+        }
+      },
+      {
+        "description": "verify table \"Performance\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Performance')) = 9 AND (SELECT COUNT(*) FROM pragma_table_info('Performance') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('clientRating', 'real', 0, 0), ('codeQuality', 'real', 1, 0), ('createdAt', 'text', 1, 0), ('developerId', 'text', 1, 0), ('id', 'text', 1, 1), ('notes', 'text', 0, 0), ('period', 'text', 1, 0), ('prMergeTime', 'real', 1, 0), ('velocity', 'real', 1, 0))) = 9"
+      }
+    ]
+  },
+  {
+    "id": "table.Skill",
+    "label": "Create table Skill",
+    "summary": "Creates table Skill with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "Skill"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Skill\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Skill"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Skill\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Skill\"",
+        "sql": "CREATE TABLE \"Skill\" (\n  \"developerId\" TEXT NOT NULL,\n  \"id\" TEXT NOT NULL,\n  \"level\" TEXT NOT NULL,\n  \"name\" TEXT NOT NULL,\n  \"yearsExp\" INTEGER NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"developerId\", \"name\"),\n  FOREIGN KEY (\"developerId\") REFERENCES \"Developer\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Skill\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "Skill"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Skill\""
+        }
+      },
+      {
+        "description": "verify table \"Skill\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('Skill')) = 5 AND (SELECT COUNT(*) FROM pragma_table_info('Skill') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('developerId', 'text', 1, 0), ('id', 'text', 1, 1), ('level', 'text', 1, 0), ('name', 'text', 1, 0), ('yearsExp', 'integer', 1, 0))) = 5"
+      }
+    ]
+  },
+  {
+    "id": "table.StaffingAlert",
+    "label": "Create table StaffingAlert",
+    "summary": "Creates table StaffingAlert with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "StaffingAlert"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"StaffingAlert\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "StaffingAlert"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"StaffingAlert\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"StaffingAlert\"",
+        "sql": "CREATE TABLE \"StaffingAlert\" (\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"data\" TEXT NOT NULL DEFAULT '{}',\n  \"entityId\" TEXT NOT NULL,\n  \"entityType\" TEXT NOT NULL,\n  \"fingerprint\" TEXT NOT NULL,\n  \"firstSeenAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"id\" TEXT NOT NULL,\n  \"lastEventAt\" TEXT,\n  \"lastSeenAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"message\" TEXT NOT NULL,\n  \"resolvedAt\" TEXT,\n  \"severity\" TEXT NOT NULL,\n  \"status\" TEXT NOT NULL DEFAULT 'open',\n  \"type\" TEXT NOT NULL,\n  \"updatedAt\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"fingerprint\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"StaffingAlert\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "StaffingAlert"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"StaffingAlert\""
+        }
+      },
+      {
+        "description": "verify table \"StaffingAlert\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('StaffingAlert')) = 15 AND (SELECT COUNT(*) FROM pragma_table_info('StaffingAlert') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('createdAt', 'text', 1, 0), ('data', 'text', 1, 0), ('entityId', 'text', 1, 0), ('entityType', 'text', 1, 0), ('fingerprint', 'text', 1, 0), ('firstSeenAt', 'text', 1, 0), ('id', 'text', 1, 1), ('lastEventAt', 'text', 0, 0), ('lastSeenAt', 'text', 1, 0), ('message', 'text', 1, 0), ('resolvedAt', 'text', 0, 0), ('severity', 'text', 1, 0), ('status', 'text', 1, 0), ('type', 'text', 1, 0), ('updatedAt', 'text', 1, 0))) = 15"
+      }
+    ]
+  },
+  {
+    "id": "table.WorkerLease",
+    "label": "Create table WorkerLease",
+    "summary": "Creates table WorkerLease with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "WorkerLease"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"WorkerLease\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "WorkerLease"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"WorkerLease\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"WorkerLease\"",
+        "sql": "CREATE TABLE \"WorkerLease\" (\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"expiresAt\" TEXT NOT NULL,\n  \"lastDurationMs\" INTEGER,\n  \"lastError\" TEXT,\n  \"lastRunAt\" TEXT,\n  \"lastScanDurationMs\" INTEGER,\n  \"lastSuccessAt\" TEXT,\n  \"name\" TEXT NOT NULL,\n  \"ownerId\" TEXT,\n  \"runCount\" INTEGER NOT NULL DEFAULT 0,\n  \"updatedAt\" TEXT NOT NULL,\n  PRIMARY KEY (\"name\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"WorkerLease\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "WorkerLease"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"WorkerLease\""
+        }
+      },
+      {
+        "description": "verify table \"WorkerLease\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('WorkerLease')) = 11 AND (SELECT COUNT(*) FROM pragma_table_info('WorkerLease') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('createdAt', 'text', 1, 0), ('expiresAt', 'text', 1, 0), ('lastDurationMs', 'integer', 0, 0), ('lastError', 'text', 0, 0), ('lastRunAt', 'text', 0, 0), ('lastScanDurationMs', 'integer', 0, 0), ('lastSuccessAt', 'text', 0, 0), ('name', 'text', 1, 1), ('ownerId', 'text', 0, 0), ('runCount', 'integer', 1, 0), ('updatedAt', 'text', 1, 0))) = 11"
+      }
+    ]
+  },
+  {
+    "id": "table.account",
+    "label": "Create table account",
+    "summary": "Creates table account with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "account"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"account\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "account"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"account\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"account\"",
+        "sql": "CREATE TABLE \"account\" (\n  \"accessToken\" TEXT,\n  \"accessTokenExpiresAt\" TEXT,\n  \"accountId\" TEXT NOT NULL,\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"id\" TEXT NOT NULL,\n  \"idToken\" TEXT,\n  \"password\" TEXT,\n  \"providerId\" TEXT NOT NULL,\n  \"refreshToken\" TEXT,\n  \"refreshTokenExpiresAt\" TEXT,\n  \"scope\" TEXT,\n  \"updatedAt\" TEXT NOT NULL,\n  \"userId\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  FOREIGN KEY (\"userId\") REFERENCES \"user\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"account\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "account"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"account\""
+        }
+      },
+      {
+        "description": "verify table \"account\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('account')) = 13 AND (SELECT COUNT(*) FROM pragma_table_info('account') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('accessToken', 'text', 0, 0), ('accessTokenExpiresAt', 'text', 0, 0), ('accountId', 'text', 1, 0), ('createdAt', 'text', 1, 0), ('id', 'text', 1, 1), ('idToken', 'text', 0, 0), ('password', 'text', 0, 0), ('providerId', 'text', 1, 0), ('refreshToken', 'text', 0, 0), ('refreshTokenExpiresAt', 'text', 0, 0), ('scope', 'text', 0, 0), ('updatedAt', 'text', 1, 0), ('userId', 'text', 1, 0))) = 13"
+      }
+    ]
+  },
+  {
+    "id": "table.session",
+    "label": "Create table session",
+    "summary": "Creates table session with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"session\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "session"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"session\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"session\"",
+        "sql": "CREATE TABLE \"session\" (\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"expiresAt\" TEXT NOT NULL,\n  \"id\" TEXT NOT NULL,\n  \"ipAddress\" TEXT,\n  \"token\" TEXT NOT NULL,\n  \"updatedAt\" TEXT NOT NULL,\n  \"userAgent\" TEXT,\n  \"userId\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"token\"),\n  FOREIGN KEY (\"userId\") REFERENCES \"user\" (\"id\") ON DELETE CASCADE\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"session\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "session"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"session\""
+        }
+      },
+      {
+        "description": "verify table \"session\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('session')) = 8 AND (SELECT COUNT(*) FROM pragma_table_info('session') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('createdAt', 'text', 1, 0), ('expiresAt', 'text', 1, 0), ('id', 'text', 1, 1), ('ipAddress', 'text', 0, 0), ('token', 'text', 1, 0), ('updatedAt', 'text', 1, 0), ('userAgent', 'text', 0, 0), ('userId', 'text', 1, 0))) = 8"
+      }
+    ]
+  },
+  {
+    "id": "table.user",
+    "label": "Create table user",
+    "summary": "Creates table user with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "user"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"user\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "user"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"user\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"user\"",
+        "sql": "CREATE TABLE \"user\" (\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"email\" TEXT NOT NULL,\n  \"emailVerified\" INTEGER NOT NULL DEFAULT 0,\n  \"id\" TEXT NOT NULL,\n  \"image\" TEXT,\n  \"name\" TEXT NOT NULL,\n  \"role\" TEXT NOT NULL DEFAULT 'viewer',\n  \"updatedAt\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\"),\n  UNIQUE (\"email\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"user\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "user"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"user\""
+        }
+      },
+      {
+        "description": "verify table \"user\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('user')) = 8 AND (SELECT COUNT(*) FROM pragma_table_info('user') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('createdAt', 'text', 1, 0), ('email', 'text', 1, 0), ('emailVerified', 'integer', 1, 0), ('id', 'text', 1, 1), ('image', 'text', 0, 0), ('name', 'text', 1, 0), ('role', 'text', 1, 0), ('updatedAt', 'text', 1, 0))) = 8"
+      }
+    ]
+  },
+  {
+    "id": "table.verification",
+    "label": "Create table verification",
+    "summary": "Creates table verification with required columns",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "table",
+        "name": "verification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"verification\" does not exist",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "verification"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"verification\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"verification\"",
+        "sql": "CREATE TABLE \"verification\" (\n  \"createdAt\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  \"expiresAt\" TEXT NOT NULL,\n  \"id\" TEXT NOT NULL,\n  \"identifier\" TEXT NOT NULL,\n  \"updatedAt\" TEXT NOT NULL,\n  \"value\" TEXT NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"verification\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "table",
+          "verification"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"verification\""
+        }
+      },
+      {
+        "description": "verify table \"verification\" has exactly its columns",
+        "sql": "SELECT (SELECT COUNT(*) FROM pragma_table_info('verification')) = 6 AND (SELECT COUNT(*) FROM pragma_table_info('verification') WHERE (name, LOWER(type), \"notnull\", pk) IN (VALUES ('createdAt', 'text', 1, 0), ('expiresAt', 'text', 1, 0), ('id', 'text', 1, 1), ('identifier', 'text', 1, 0), ('updatedAt', 'text', 1, 0), ('value', 'text', 1, 0))) = 6"
+      }
+    ]
+  },
+  {
+    "id": "index.AlertDelivery.AlertDelivery_alertId_createdAt_idx_4186c4ee",
+    "label": "Create index AlertDelivery_alertId_createdAt_idx_4186c4ee on AlertDelivery",
+    "summary": "Creates index AlertDelivery_alertId_createdAt_idx_4186c4ee on AlertDelivery",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "AlertDelivery_alertId_createdAt_idx_4186c4ee",
+        "table": "AlertDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AlertDelivery_alertId_createdAt_idx_4186c4ee\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AlertDelivery_alertId_createdAt_idx_4186c4ee"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AlertDelivery_alertId_createdAt_idx_4186c4ee\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AlertDelivery_alertId_createdAt_idx_4186c4ee\"",
+        "sql": "CREATE INDEX \"AlertDelivery_alertId_createdAt_idx_4186c4ee\" ON \"AlertDelivery\" (\"alertId\", \"createdAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AlertDelivery_alertId_createdAt_idx_4186c4ee\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AlertDelivery_alertId_createdAt_idx_4186c4ee"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"AlertDelivery_alertId_createdAt_idx_4186c4ee\""
+        }
+      },
+      {
+        "description": "verify index \"AlertDelivery_alertId_createdAt_idx_4186c4ee\" on \"AlertDelivery\" covers (alertId, createdAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('AlertDelivery') WHERE name = 'AlertDelivery_alertId_createdAt_idx_4186c4ee' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AlertDelivery_alertId_createdAt_idx_4186c4ee') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AlertDelivery_alertId_createdAt_idx_4186c4ee') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'alertId', 0), (1, 'createdAt', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.AlertDelivery.AlertDelivery_alertId_idx_7e6f67f2",
+    "label": "Create index AlertDelivery_alertId_idx_7e6f67f2 on AlertDelivery",
+    "summary": "Creates index AlertDelivery_alertId_idx_7e6f67f2 on AlertDelivery",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "AlertDelivery_alertId_idx_7e6f67f2",
+        "table": "AlertDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AlertDelivery_alertId_idx_7e6f67f2\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AlertDelivery_alertId_idx_7e6f67f2"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AlertDelivery_alertId_idx_7e6f67f2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AlertDelivery_alertId_idx_7e6f67f2\"",
+        "sql": "CREATE INDEX \"AlertDelivery_alertId_idx_7e6f67f2\" ON \"AlertDelivery\" (\"alertId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AlertDelivery_alertId_idx_7e6f67f2\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AlertDelivery_alertId_idx_7e6f67f2"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"AlertDelivery_alertId_idx_7e6f67f2\""
+        }
+      },
+      {
+        "description": "verify index \"AlertDelivery_alertId_idx_7e6f67f2\" on \"AlertDelivery\" covers (alertId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('AlertDelivery') WHERE name = 'AlertDelivery_alertId_idx_7e6f67f2' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AlertDelivery_alertId_idx_7e6f67f2') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AlertDelivery_alertId_idx_7e6f67f2') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'alertId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.AlertDelivery.AlertDelivery_status_nextAttemptAt_idx_8ba20615",
+    "label": "Create index AlertDelivery_status_nextAttemptAt_idx_8ba20615 on AlertDelivery",
+    "summary": "Creates index AlertDelivery_status_nextAttemptAt_idx_8ba20615 on AlertDelivery",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "AlertDelivery_status_nextAttemptAt_idx_8ba20615",
+        "table": "AlertDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AlertDelivery_status_nextAttemptAt_idx_8ba20615\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AlertDelivery_status_nextAttemptAt_idx_8ba20615"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AlertDelivery_status_nextAttemptAt_idx_8ba20615\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AlertDelivery_status_nextAttemptAt_idx_8ba20615\"",
+        "sql": "CREATE INDEX \"AlertDelivery_status_nextAttemptAt_idx_8ba20615\" ON \"AlertDelivery\" (\"status\", \"nextAttemptAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AlertDelivery_status_nextAttemptAt_idx_8ba20615\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AlertDelivery_status_nextAttemptAt_idx_8ba20615"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"AlertDelivery_status_nextAttemptAt_idx_8ba20615\""
+        }
+      },
+      {
+        "description": "verify index \"AlertDelivery_status_nextAttemptAt_idx_8ba20615\" on \"AlertDelivery\" covers (status, nextAttemptAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('AlertDelivery') WHERE name = 'AlertDelivery_status_nextAttemptAt_idx_8ba20615' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AlertDelivery_status_nextAttemptAt_idx_8ba20615') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AlertDelivery_status_nextAttemptAt_idx_8ba20615') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'status', 0), (1, 'nextAttemptAt', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.Assignment.Assignment_clientId_idx_153a9a49",
+    "label": "Create index Assignment_clientId_idx_153a9a49 on Assignment",
+    "summary": "Creates index Assignment_clientId_idx_153a9a49 on Assignment",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Assignment_clientId_idx_153a9a49",
+        "table": "Assignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Assignment_clientId_idx_153a9a49\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Assignment_clientId_idx_153a9a49"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Assignment_clientId_idx_153a9a49\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Assignment_clientId_idx_153a9a49\"",
+        "sql": "CREATE INDEX \"Assignment_clientId_idx_153a9a49\" ON \"Assignment\" (\"clientId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Assignment_clientId_idx_153a9a49\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Assignment_clientId_idx_153a9a49"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Assignment_clientId_idx_153a9a49\""
+        }
+      },
+      {
+        "description": "verify index \"Assignment_clientId_idx_153a9a49\" on \"Assignment\" covers (clientId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Assignment') WHERE name = 'Assignment_clientId_idx_153a9a49' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Assignment_clientId_idx_153a9a49') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Assignment_clientId_idx_153a9a49') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'clientId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Assignment.Assignment_clientId_status_idx_a85608f5",
+    "label": "Create index Assignment_clientId_status_idx_a85608f5 on Assignment",
+    "summary": "Creates index Assignment_clientId_status_idx_a85608f5 on Assignment",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Assignment_clientId_status_idx_a85608f5",
+        "table": "Assignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Assignment_clientId_status_idx_a85608f5\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Assignment_clientId_status_idx_a85608f5"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Assignment_clientId_status_idx_a85608f5\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Assignment_clientId_status_idx_a85608f5\"",
+        "sql": "CREATE INDEX \"Assignment_clientId_status_idx_a85608f5\" ON \"Assignment\" (\"clientId\", \"status\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Assignment_clientId_status_idx_a85608f5\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Assignment_clientId_status_idx_a85608f5"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Assignment_clientId_status_idx_a85608f5\""
+        }
+      },
+      {
+        "description": "verify index \"Assignment_clientId_status_idx_a85608f5\" on \"Assignment\" covers (clientId, status)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Assignment') WHERE name = 'Assignment_clientId_status_idx_a85608f5' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Assignment_clientId_status_idx_a85608f5') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Assignment_clientId_status_idx_a85608f5') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'clientId', 0), (1, 'status', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.Assignment.Assignment_developerId_idx_656c5b34",
+    "label": "Create index Assignment_developerId_idx_656c5b34 on Assignment",
+    "summary": "Creates index Assignment_developerId_idx_656c5b34 on Assignment",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Assignment_developerId_idx_656c5b34",
+        "table": "Assignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Assignment_developerId_idx_656c5b34\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Assignment_developerId_idx_656c5b34"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Assignment_developerId_idx_656c5b34\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Assignment_developerId_idx_656c5b34\"",
+        "sql": "CREATE INDEX \"Assignment_developerId_idx_656c5b34\" ON \"Assignment\" (\"developerId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Assignment_developerId_idx_656c5b34\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Assignment_developerId_idx_656c5b34"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Assignment_developerId_idx_656c5b34\""
+        }
+      },
+      {
+        "description": "verify index \"Assignment_developerId_idx_656c5b34\" on \"Assignment\" covers (developerId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Assignment') WHERE name = 'Assignment_developerId_idx_656c5b34' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Assignment_developerId_idx_656c5b34') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Assignment_developerId_idx_656c5b34') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'developerId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Assignment.Assignment_developerId_status_idx_d051443b",
+    "label": "Create index Assignment_developerId_status_idx_d051443b on Assignment",
+    "summary": "Creates index Assignment_developerId_status_idx_d051443b on Assignment",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Assignment_developerId_status_idx_d051443b",
+        "table": "Assignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Assignment_developerId_status_idx_d051443b\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Assignment_developerId_status_idx_d051443b"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Assignment_developerId_status_idx_d051443b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Assignment_developerId_status_idx_d051443b\"",
+        "sql": "CREATE INDEX \"Assignment_developerId_status_idx_d051443b\" ON \"Assignment\" (\"developerId\", \"status\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Assignment_developerId_status_idx_d051443b\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Assignment_developerId_status_idx_d051443b"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Assignment_developerId_status_idx_d051443b\""
+        }
+      },
+      {
+        "description": "verify index \"Assignment_developerId_status_idx_d051443b\" on \"Assignment\" covers (developerId, status)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Assignment') WHERE name = 'Assignment_developerId_status_idx_d051443b' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Assignment_developerId_status_idx_d051443b') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Assignment_developerId_status_idx_d051443b') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'developerId', 0), (1, 'status', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.Assignment.Assignment_status_endDate_idx_8842a65b",
+    "label": "Create index Assignment_status_endDate_idx_8842a65b on Assignment",
+    "summary": "Creates index Assignment_status_endDate_idx_8842a65b on Assignment",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Assignment_status_endDate_idx_8842a65b",
+        "table": "Assignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Assignment_status_endDate_idx_8842a65b\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Assignment_status_endDate_idx_8842a65b"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Assignment_status_endDate_idx_8842a65b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Assignment_status_endDate_idx_8842a65b\"",
+        "sql": "CREATE INDEX \"Assignment_status_endDate_idx_8842a65b\" ON \"Assignment\" (\"status\", \"endDate\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Assignment_status_endDate_idx_8842a65b\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Assignment_status_endDate_idx_8842a65b"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Assignment_status_endDate_idx_8842a65b\""
+        }
+      },
+      {
+        "description": "verify index \"Assignment_status_endDate_idx_8842a65b\" on \"Assignment\" covers (status, endDate)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Assignment') WHERE name = 'Assignment_status_endDate_idx_8842a65b' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Assignment_status_endDate_idx_8842a65b') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Assignment_status_endDate_idx_8842a65b') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'status', 0), (1, 'endDate', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.AuditLog.AuditLog_action_idx_cd0d2116",
+    "label": "Create index AuditLog_action_idx_cd0d2116 on AuditLog",
+    "summary": "Creates index AuditLog_action_idx_cd0d2116 on AuditLog",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "AuditLog_action_idx_cd0d2116",
+        "table": "AuditLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AuditLog_action_idx_cd0d2116\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AuditLog_action_idx_cd0d2116"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AuditLog_action_idx_cd0d2116\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AuditLog_action_idx_cd0d2116\"",
+        "sql": "CREATE INDEX \"AuditLog_action_idx_cd0d2116\" ON \"AuditLog\" (\"action\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AuditLog_action_idx_cd0d2116\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AuditLog_action_idx_cd0d2116"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"AuditLog_action_idx_cd0d2116\""
+        }
+      },
+      {
+        "description": "verify index \"AuditLog_action_idx_cd0d2116\" on \"AuditLog\" covers (action)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('AuditLog') WHERE name = 'AuditLog_action_idx_cd0d2116' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AuditLog_action_idx_cd0d2116') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AuditLog_action_idx_cd0d2116') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'action', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.AuditLog.AuditLog_actorId_createdAt_idx_0e9f1adf",
+    "label": "Create index AuditLog_actorId_createdAt_idx_0e9f1adf on AuditLog",
+    "summary": "Creates index AuditLog_actorId_createdAt_idx_0e9f1adf on AuditLog",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "AuditLog_actorId_createdAt_idx_0e9f1adf",
+        "table": "AuditLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AuditLog_actorId_createdAt_idx_0e9f1adf\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AuditLog_actorId_createdAt_idx_0e9f1adf"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AuditLog_actorId_createdAt_idx_0e9f1adf\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AuditLog_actorId_createdAt_idx_0e9f1adf\"",
+        "sql": "CREATE INDEX \"AuditLog_actorId_createdAt_idx_0e9f1adf\" ON \"AuditLog\" (\"actorId\", \"createdAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AuditLog_actorId_createdAt_idx_0e9f1adf\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AuditLog_actorId_createdAt_idx_0e9f1adf"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"AuditLog_actorId_createdAt_idx_0e9f1adf\""
+        }
+      },
+      {
+        "description": "verify index \"AuditLog_actorId_createdAt_idx_0e9f1adf\" on \"AuditLog\" covers (actorId, createdAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('AuditLog') WHERE name = 'AuditLog_actorId_createdAt_idx_0e9f1adf' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AuditLog_actorId_createdAt_idx_0e9f1adf') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AuditLog_actorId_createdAt_idx_0e9f1adf') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'actorId', 0), (1, 'createdAt', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.AuditLog.AuditLog_actorId_idx_a58f6b4b",
+    "label": "Create index AuditLog_actorId_idx_a58f6b4b on AuditLog",
+    "summary": "Creates index AuditLog_actorId_idx_a58f6b4b on AuditLog",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "AuditLog_actorId_idx_a58f6b4b",
+        "table": "AuditLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AuditLog_actorId_idx_a58f6b4b\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AuditLog_actorId_idx_a58f6b4b"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AuditLog_actorId_idx_a58f6b4b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AuditLog_actorId_idx_a58f6b4b\"",
+        "sql": "CREATE INDEX \"AuditLog_actorId_idx_a58f6b4b\" ON \"AuditLog\" (\"actorId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AuditLog_actorId_idx_a58f6b4b\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AuditLog_actorId_idx_a58f6b4b"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"AuditLog_actorId_idx_a58f6b4b\""
+        }
+      },
+      {
+        "description": "verify index \"AuditLog_actorId_idx_a58f6b4b\" on \"AuditLog\" covers (actorId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('AuditLog') WHERE name = 'AuditLog_actorId_idx_a58f6b4b' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AuditLog_actorId_idx_a58f6b4b') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AuditLog_actorId_idx_a58f6b4b') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'actorId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.AuditLog.AuditLog_createdAt_idx_9575dbd7",
+    "label": "Create index AuditLog_createdAt_idx_9575dbd7 on AuditLog",
+    "summary": "Creates index AuditLog_createdAt_idx_9575dbd7 on AuditLog",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "AuditLog_createdAt_idx_9575dbd7",
+        "table": "AuditLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AuditLog_createdAt_idx_9575dbd7\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AuditLog_createdAt_idx_9575dbd7"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AuditLog_createdAt_idx_9575dbd7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AuditLog_createdAt_idx_9575dbd7\"",
+        "sql": "CREATE INDEX \"AuditLog_createdAt_idx_9575dbd7\" ON \"AuditLog\" (\"createdAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AuditLog_createdAt_idx_9575dbd7\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AuditLog_createdAt_idx_9575dbd7"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"AuditLog_createdAt_idx_9575dbd7\""
+        }
+      },
+      {
+        "description": "verify index \"AuditLog_createdAt_idx_9575dbd7\" on \"AuditLog\" covers (createdAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('AuditLog') WHERE name = 'AuditLog_createdAt_idx_9575dbd7' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AuditLog_createdAt_idx_9575dbd7') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AuditLog_createdAt_idx_9575dbd7') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'createdAt', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.AuditLog.AuditLog_entityType_entityId_idx_ea0fa809",
+    "label": "Create index AuditLog_entityType_entityId_idx_ea0fa809 on AuditLog",
+    "summary": "Creates index AuditLog_entityType_entityId_idx_ea0fa809 on AuditLog",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "AuditLog_entityType_entityId_idx_ea0fa809",
+        "table": "AuditLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AuditLog_entityType_entityId_idx_ea0fa809\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AuditLog_entityType_entityId_idx_ea0fa809"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AuditLog_entityType_entityId_idx_ea0fa809\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AuditLog_entityType_entityId_idx_ea0fa809\"",
+        "sql": "CREATE INDEX \"AuditLog_entityType_entityId_idx_ea0fa809\" ON \"AuditLog\" (\"entityType\", \"entityId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AuditLog_entityType_entityId_idx_ea0fa809\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "AuditLog_entityType_entityId_idx_ea0fa809"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"AuditLog_entityType_entityId_idx_ea0fa809\""
+        }
+      },
+      {
+        "description": "verify index \"AuditLog_entityType_entityId_idx_ea0fa809\" on \"AuditLog\" covers (entityType, entityId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('AuditLog') WHERE name = 'AuditLog_entityType_entityId_idx_ea0fa809' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AuditLog_entityType_entityId_idx_ea0fa809') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('AuditLog_entityType_entityId_idx_ea0fa809') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'entityType', 0), (1, 'entityId', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.ChatUsage.ChatUsage_day_idx_930fcf9b",
+    "label": "Create index ChatUsage_day_idx_930fcf9b on ChatUsage",
+    "summary": "Creates index ChatUsage_day_idx_930fcf9b on ChatUsage",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "ChatUsage_day_idx_930fcf9b",
+        "table": "ChatUsage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ChatUsage_day_idx_930fcf9b\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "ChatUsage_day_idx_930fcf9b"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ChatUsage_day_idx_930fcf9b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ChatUsage_day_idx_930fcf9b\"",
+        "sql": "CREATE INDEX \"ChatUsage_day_idx_930fcf9b\" ON \"ChatUsage\" (\"day\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ChatUsage_day_idx_930fcf9b\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "ChatUsage_day_idx_930fcf9b"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"ChatUsage_day_idx_930fcf9b\""
+        }
+      },
+      {
+        "description": "verify index \"ChatUsage_day_idx_930fcf9b\" on \"ChatUsage\" covers (day)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('ChatUsage') WHERE name = 'ChatUsage_day_idx_930fcf9b' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('ChatUsage_day_idx_930fcf9b') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('ChatUsage_day_idx_930fcf9b') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'day', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Client.Client_industry_idx_3b2d9ac8",
+    "label": "Create index Client_industry_idx_3b2d9ac8 on Client",
+    "summary": "Creates index Client_industry_idx_3b2d9ac8 on Client",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Client_industry_idx_3b2d9ac8",
+        "table": "Client"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Client_industry_idx_3b2d9ac8\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Client_industry_idx_3b2d9ac8"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Client_industry_idx_3b2d9ac8\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Client_industry_idx_3b2d9ac8\"",
+        "sql": "CREATE INDEX \"Client_industry_idx_3b2d9ac8\" ON \"Client\" (\"industry\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Client_industry_idx_3b2d9ac8\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Client_industry_idx_3b2d9ac8"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Client_industry_idx_3b2d9ac8\""
+        }
+      },
+      {
+        "description": "verify index \"Client_industry_idx_3b2d9ac8\" on \"Client\" covers (industry)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Client') WHERE name = 'Client_industry_idx_3b2d9ac8' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Client_industry_idx_3b2d9ac8') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Client_industry_idx_3b2d9ac8') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'industry', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Contact.Contact_clientId_idx_153a9a49",
+    "label": "Create index Contact_clientId_idx_153a9a49 on Contact",
+    "summary": "Creates index Contact_clientId_idx_153a9a49 on Contact",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Contact_clientId_idx_153a9a49",
+        "table": "Contact"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Contact_clientId_idx_153a9a49\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contact_clientId_idx_153a9a49"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Contact_clientId_idx_153a9a49\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Contact_clientId_idx_153a9a49\"",
+        "sql": "CREATE INDEX \"Contact_clientId_idx_153a9a49\" ON \"Contact\" (\"clientId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Contact_clientId_idx_153a9a49\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contact_clientId_idx_153a9a49"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Contact_clientId_idx_153a9a49\""
+        }
+      },
+      {
+        "description": "verify index \"Contact_clientId_idx_153a9a49\" on \"Contact\" covers (clientId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Contact') WHERE name = 'Contact_clientId_idx_153a9a49' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contact_clientId_idx_153a9a49') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contact_clientId_idx_153a9a49') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'clientId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Contract.Contract_clientId_idx_153a9a49",
+    "label": "Create index Contract_clientId_idx_153a9a49 on Contract",
+    "summary": "Creates index Contract_clientId_idx_153a9a49 on Contract",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Contract_clientId_idx_153a9a49",
+        "table": "Contract"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Contract_clientId_idx_153a9a49\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contract_clientId_idx_153a9a49"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Contract_clientId_idx_153a9a49\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Contract_clientId_idx_153a9a49\"",
+        "sql": "CREATE INDEX \"Contract_clientId_idx_153a9a49\" ON \"Contract\" (\"clientId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Contract_clientId_idx_153a9a49\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contract_clientId_idx_153a9a49"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Contract_clientId_idx_153a9a49\""
+        }
+      },
+      {
+        "description": "verify index \"Contract_clientId_idx_153a9a49\" on \"Contract\" covers (clientId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Contract') WHERE name = 'Contract_clientId_idx_153a9a49' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contract_clientId_idx_153a9a49') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contract_clientId_idx_153a9a49') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'clientId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Contract.Contract_clientId_status_idx_a85608f5",
+    "label": "Create index Contract_clientId_status_idx_a85608f5 on Contract",
+    "summary": "Creates index Contract_clientId_status_idx_a85608f5 on Contract",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Contract_clientId_status_idx_a85608f5",
+        "table": "Contract"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Contract_clientId_status_idx_a85608f5\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contract_clientId_status_idx_a85608f5"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Contract_clientId_status_idx_a85608f5\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Contract_clientId_status_idx_a85608f5\"",
+        "sql": "CREATE INDEX \"Contract_clientId_status_idx_a85608f5\" ON \"Contract\" (\"clientId\", \"status\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Contract_clientId_status_idx_a85608f5\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contract_clientId_status_idx_a85608f5"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Contract_clientId_status_idx_a85608f5\""
+        }
+      },
+      {
+        "description": "verify index \"Contract_clientId_status_idx_a85608f5\" on \"Contract\" covers (clientId, status)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Contract') WHERE name = 'Contract_clientId_status_idx_a85608f5' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contract_clientId_status_idx_a85608f5') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contract_clientId_status_idx_a85608f5') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'clientId', 0), (1, 'status', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.Contract.Contract_developerId_idx_656c5b34",
+    "label": "Create index Contract_developerId_idx_656c5b34 on Contract",
+    "summary": "Creates index Contract_developerId_idx_656c5b34 on Contract",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Contract_developerId_idx_656c5b34",
+        "table": "Contract"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Contract_developerId_idx_656c5b34\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contract_developerId_idx_656c5b34"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Contract_developerId_idx_656c5b34\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Contract_developerId_idx_656c5b34\"",
+        "sql": "CREATE INDEX \"Contract_developerId_idx_656c5b34\" ON \"Contract\" (\"developerId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Contract_developerId_idx_656c5b34\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contract_developerId_idx_656c5b34"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Contract_developerId_idx_656c5b34\""
+        }
+      },
+      {
+        "description": "verify index \"Contract_developerId_idx_656c5b34\" on \"Contract\" covers (developerId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Contract') WHERE name = 'Contract_developerId_idx_656c5b34' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contract_developerId_idx_656c5b34') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contract_developerId_idx_656c5b34') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'developerId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Contract.Contract_developerId_status_idx_d051443b",
+    "label": "Create index Contract_developerId_status_idx_d051443b on Contract",
+    "summary": "Creates index Contract_developerId_status_idx_d051443b on Contract",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Contract_developerId_status_idx_d051443b",
+        "table": "Contract"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Contract_developerId_status_idx_d051443b\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contract_developerId_status_idx_d051443b"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Contract_developerId_status_idx_d051443b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Contract_developerId_status_idx_d051443b\"",
+        "sql": "CREATE INDEX \"Contract_developerId_status_idx_d051443b\" ON \"Contract\" (\"developerId\", \"status\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Contract_developerId_status_idx_d051443b\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contract_developerId_status_idx_d051443b"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Contract_developerId_status_idx_d051443b\""
+        }
+      },
+      {
+        "description": "verify index \"Contract_developerId_status_idx_d051443b\" on \"Contract\" covers (developerId, status)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Contract') WHERE name = 'Contract_developerId_status_idx_d051443b' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contract_developerId_status_idx_d051443b') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contract_developerId_status_idx_d051443b') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'developerId', 0), (1, 'status', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.Contract.Contract_status_endDate_idx_8842a65b",
+    "label": "Create index Contract_status_endDate_idx_8842a65b on Contract",
+    "summary": "Creates index Contract_status_endDate_idx_8842a65b on Contract",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Contract_status_endDate_idx_8842a65b",
+        "table": "Contract"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Contract_status_endDate_idx_8842a65b\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contract_status_endDate_idx_8842a65b"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Contract_status_endDate_idx_8842a65b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Contract_status_endDate_idx_8842a65b\"",
+        "sql": "CREATE INDEX \"Contract_status_endDate_idx_8842a65b\" ON \"Contract\" (\"status\", \"endDate\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Contract_status_endDate_idx_8842a65b\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Contract_status_endDate_idx_8842a65b"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Contract_status_endDate_idx_8842a65b\""
+        }
+      },
+      {
+        "description": "verify index \"Contract_status_endDate_idx_8842a65b\" on \"Contract\" covers (status, endDate)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Contract') WHERE name = 'Contract_status_endDate_idx_8842a65b' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contract_status_endDate_idx_8842a65b') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Contract_status_endDate_idx_8842a65b') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'status', 0), (1, 'endDate', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.Conversation.Conversation_accessSubject_idx_7f66d81d",
+    "label": "Create index Conversation_accessSubject_idx_7f66d81d on Conversation",
+    "summary": "Creates index Conversation_accessSubject_idx_7f66d81d on Conversation",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Conversation_accessSubject_idx_7f66d81d",
+        "table": "Conversation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Conversation_accessSubject_idx_7f66d81d\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Conversation_accessSubject_idx_7f66d81d"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Conversation_accessSubject_idx_7f66d81d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Conversation_accessSubject_idx_7f66d81d\"",
+        "sql": "CREATE INDEX \"Conversation_accessSubject_idx_7f66d81d\" ON \"Conversation\" (\"accessSubject\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Conversation_accessSubject_idx_7f66d81d\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Conversation_accessSubject_idx_7f66d81d"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Conversation_accessSubject_idx_7f66d81d\""
+        }
+      },
+      {
+        "description": "verify index \"Conversation_accessSubject_idx_7f66d81d\" on \"Conversation\" covers (accessSubject)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Conversation') WHERE name = 'Conversation_accessSubject_idx_7f66d81d' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Conversation_accessSubject_idx_7f66d81d') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Conversation_accessSubject_idx_7f66d81d') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'accessSubject', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Conversation.Conversation_updatedAt_idx_8c508b31",
+    "label": "Create index Conversation_updatedAt_idx_8c508b31 on Conversation",
+    "summary": "Creates index Conversation_updatedAt_idx_8c508b31 on Conversation",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Conversation_updatedAt_idx_8c508b31",
+        "table": "Conversation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Conversation_updatedAt_idx_8c508b31\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Conversation_updatedAt_idx_8c508b31"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Conversation_updatedAt_idx_8c508b31\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Conversation_updatedAt_idx_8c508b31\"",
+        "sql": "CREATE INDEX \"Conversation_updatedAt_idx_8c508b31\" ON \"Conversation\" (\"updatedAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Conversation_updatedAt_idx_8c508b31\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Conversation_updatedAt_idx_8c508b31"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Conversation_updatedAt_idx_8c508b31\""
+        }
+      },
+      {
+        "description": "verify index \"Conversation_updatedAt_idx_8c508b31\" on \"Conversation\" covers (updatedAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Conversation') WHERE name = 'Conversation_updatedAt_idx_8c508b31' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Conversation_updatedAt_idx_8c508b31') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Conversation_updatedAt_idx_8c508b31') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'updatedAt', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Conversation.Conversation_userId_idx_a489d58a",
+    "label": "Create index Conversation_userId_idx_a489d58a on Conversation",
+    "summary": "Creates index Conversation_userId_idx_a489d58a on Conversation",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Conversation_userId_idx_a489d58a",
+        "table": "Conversation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Conversation_userId_idx_a489d58a\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Conversation_userId_idx_a489d58a"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Conversation_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Conversation_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"Conversation_userId_idx_a489d58a\" ON \"Conversation\" (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Conversation_userId_idx_a489d58a\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Conversation_userId_idx_a489d58a"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Conversation_userId_idx_a489d58a\""
+        }
+      },
+      {
+        "description": "verify index \"Conversation_userId_idx_a489d58a\" on \"Conversation\" covers (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Conversation') WHERE name = 'Conversation_userId_idx_a489d58a' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Conversation_userId_idx_a489d58a') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Conversation_userId_idx_a489d58a') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'userId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Developer.Developer_benchSince_idx_846c95f0",
+    "label": "Create index Developer_benchSince_idx_846c95f0 on Developer",
+    "summary": "Creates index Developer_benchSince_idx_846c95f0 on Developer",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Developer_benchSince_idx_846c95f0",
+        "table": "Developer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Developer_benchSince_idx_846c95f0\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Developer_benchSince_idx_846c95f0"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Developer_benchSince_idx_846c95f0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Developer_benchSince_idx_846c95f0\"",
+        "sql": "CREATE INDEX \"Developer_benchSince_idx_846c95f0\" ON \"Developer\" (\"benchSince\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Developer_benchSince_idx_846c95f0\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Developer_benchSince_idx_846c95f0"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Developer_benchSince_idx_846c95f0\""
+        }
+      },
+      {
+        "description": "verify index \"Developer_benchSince_idx_846c95f0\" on \"Developer\" covers (benchSince)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Developer') WHERE name = 'Developer_benchSince_idx_846c95f0' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Developer_benchSince_idx_846c95f0') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Developer_benchSince_idx_846c95f0') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'benchSince', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Developer.Developer_name_idx_ce87e6ba",
+    "label": "Create index Developer_name_idx_ce87e6ba on Developer",
+    "summary": "Creates index Developer_name_idx_ce87e6ba on Developer",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Developer_name_idx_ce87e6ba",
+        "table": "Developer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Developer_name_idx_ce87e6ba\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Developer_name_idx_ce87e6ba"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Developer_name_idx_ce87e6ba\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Developer_name_idx_ce87e6ba\"",
+        "sql": "CREATE INDEX \"Developer_name_idx_ce87e6ba\" ON \"Developer\" (\"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Developer_name_idx_ce87e6ba\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Developer_name_idx_ce87e6ba"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Developer_name_idx_ce87e6ba\""
+        }
+      },
+      {
+        "description": "verify index \"Developer_name_idx_ce87e6ba\" on \"Developer\" covers (name)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Developer') WHERE name = 'Developer_name_idx_ce87e6ba' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Developer_name_idx_ce87e6ba') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Developer_name_idx_ce87e6ba') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'name', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Developer.Developer_seniority_idx_79fd7107",
+    "label": "Create index Developer_seniority_idx_79fd7107 on Developer",
+    "summary": "Creates index Developer_seniority_idx_79fd7107 on Developer",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Developer_seniority_idx_79fd7107",
+        "table": "Developer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Developer_seniority_idx_79fd7107\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Developer_seniority_idx_79fd7107"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Developer_seniority_idx_79fd7107\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Developer_seniority_idx_79fd7107\"",
+        "sql": "CREATE INDEX \"Developer_seniority_idx_79fd7107\" ON \"Developer\" (\"seniority\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Developer_seniority_idx_79fd7107\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Developer_seniority_idx_79fd7107"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Developer_seniority_idx_79fd7107\""
+        }
+      },
+      {
+        "description": "verify index \"Developer_seniority_idx_79fd7107\" on \"Developer\" covers (seniority)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Developer') WHERE name = 'Developer_seniority_idx_79fd7107' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Developer_seniority_idx_79fd7107') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Developer_seniority_idx_79fd7107') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'seniority', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Escalation.Escalation_alertId_idx_7e6f67f2",
+    "label": "Create index Escalation_alertId_idx_7e6f67f2 on Escalation",
+    "summary": "Creates index Escalation_alertId_idx_7e6f67f2 on Escalation",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Escalation_alertId_idx_7e6f67f2",
+        "table": "Escalation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Escalation_alertId_idx_7e6f67f2\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Escalation_alertId_idx_7e6f67f2"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Escalation_alertId_idx_7e6f67f2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Escalation_alertId_idx_7e6f67f2\"",
+        "sql": "CREATE INDEX \"Escalation_alertId_idx_7e6f67f2\" ON \"Escalation\" (\"alertId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Escalation_alertId_idx_7e6f67f2\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Escalation_alertId_idx_7e6f67f2"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Escalation_alertId_idx_7e6f67f2\""
+        }
+      },
+      {
+        "description": "verify index \"Escalation_alertId_idx_7e6f67f2\" on \"Escalation\" covers (alertId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Escalation') WHERE name = 'Escalation_alertId_idx_7e6f67f2' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Escalation_alertId_idx_7e6f67f2') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Escalation_alertId_idx_7e6f67f2') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'alertId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Escalation.Escalation_channelId_idx_166d3598",
+    "label": "Create index Escalation_channelId_idx_166d3598 on Escalation",
+    "summary": "Creates index Escalation_channelId_idx_166d3598 on Escalation",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Escalation_channelId_idx_166d3598",
+        "table": "Escalation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Escalation_channelId_idx_166d3598\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Escalation_channelId_idx_166d3598"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Escalation_channelId_idx_166d3598\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Escalation_channelId_idx_166d3598\"",
+        "sql": "CREATE INDEX \"Escalation_channelId_idx_166d3598\" ON \"Escalation\" (\"channelId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Escalation_channelId_idx_166d3598\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Escalation_channelId_idx_166d3598"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Escalation_channelId_idx_166d3598\""
+        }
+      },
+      {
+        "description": "verify index \"Escalation_channelId_idx_166d3598\" on \"Escalation\" covers (channelId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Escalation') WHERE name = 'Escalation_channelId_idx_166d3598' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Escalation_channelId_idx_166d3598') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Escalation_channelId_idx_166d3598') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'channelId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Escalation.Escalation_policyId_idx_17c369b7",
+    "label": "Create index Escalation_policyId_idx_17c369b7 on Escalation",
+    "summary": "Creates index Escalation_policyId_idx_17c369b7 on Escalation",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Escalation_policyId_idx_17c369b7",
+        "table": "Escalation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Escalation_policyId_idx_17c369b7\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Escalation_policyId_idx_17c369b7"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Escalation_policyId_idx_17c369b7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Escalation_policyId_idx_17c369b7\"",
+        "sql": "CREATE INDEX \"Escalation_policyId_idx_17c369b7\" ON \"Escalation\" (\"policyId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Escalation_policyId_idx_17c369b7\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Escalation_policyId_idx_17c369b7"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Escalation_policyId_idx_17c369b7\""
+        }
+      },
+      {
+        "description": "verify index \"Escalation_policyId_idx_17c369b7\" on \"Escalation\" covers (policyId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Escalation') WHERE name = 'Escalation_policyId_idx_17c369b7' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Escalation_policyId_idx_17c369b7') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Escalation_policyId_idx_17c369b7') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'policyId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.EscalationPolicyTarget.EscalationPolicyTarget_channelId_idx_166d3598",
+    "label": "Create index EscalationPolicyTarget_channelId_idx_166d3598 on EscalationPolicyTarget",
+    "summary": "Creates index EscalationPolicyTarget_channelId_idx_166d3598 on EscalationPolicyTarget",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "EscalationPolicyTarget_channelId_idx_166d3598",
+        "table": "EscalationPolicyTarget"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"EscalationPolicyTarget_channelId_idx_166d3598\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "EscalationPolicyTarget_channelId_idx_166d3598"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"EscalationPolicyTarget_channelId_idx_166d3598\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"EscalationPolicyTarget_channelId_idx_166d3598\"",
+        "sql": "CREATE INDEX \"EscalationPolicyTarget_channelId_idx_166d3598\" ON \"EscalationPolicyTarget\" (\"channelId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"EscalationPolicyTarget_channelId_idx_166d3598\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "EscalationPolicyTarget_channelId_idx_166d3598"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"EscalationPolicyTarget_channelId_idx_166d3598\""
+        }
+      },
+      {
+        "description": "verify index \"EscalationPolicyTarget_channelId_idx_166d3598\" on \"EscalationPolicyTarget\" covers (channelId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('EscalationPolicyTarget') WHERE name = 'EscalationPolicyTarget_channelId_idx_166d3598' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('EscalationPolicyTarget_channelId_idx_166d3598') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('EscalationPolicyTarget_channelId_idx_166d3598') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'channelId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.EscalationPolicyTarget.EscalationPolicyTarget_policyId_idx_17c369b7",
+    "label": "Create index EscalationPolicyTarget_policyId_idx_17c369b7 on EscalationPolicyTarget",
+    "summary": "Creates index EscalationPolicyTarget_policyId_idx_17c369b7 on EscalationPolicyTarget",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "EscalationPolicyTarget_policyId_idx_17c369b7",
+        "table": "EscalationPolicyTarget"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"EscalationPolicyTarget_policyId_idx_17c369b7\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "EscalationPolicyTarget_policyId_idx_17c369b7"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"EscalationPolicyTarget_policyId_idx_17c369b7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"EscalationPolicyTarget_policyId_idx_17c369b7\"",
+        "sql": "CREATE INDEX \"EscalationPolicyTarget_policyId_idx_17c369b7\" ON \"EscalationPolicyTarget\" (\"policyId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"EscalationPolicyTarget_policyId_idx_17c369b7\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "EscalationPolicyTarget_policyId_idx_17c369b7"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"EscalationPolicyTarget_policyId_idx_17c369b7\""
+        }
+      },
+      {
+        "description": "verify index \"EscalationPolicyTarget_policyId_idx_17c369b7\" on \"EscalationPolicyTarget\" covers (policyId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('EscalationPolicyTarget') WHERE name = 'EscalationPolicyTarget_policyId_idx_17c369b7' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('EscalationPolicyTarget_policyId_idx_17c369b7') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('EscalationPolicyTarget_policyId_idx_17c369b7') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'policyId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Message.Message_conversationId_createdAt_idx_44d4ac61",
+    "label": "Create index Message_conversationId_createdAt_idx_44d4ac61 on Message",
+    "summary": "Creates index Message_conversationId_createdAt_idx_44d4ac61 on Message",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Message_conversationId_createdAt_idx_44d4ac61",
+        "table": "Message"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Message_conversationId_createdAt_idx_44d4ac61\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Message_conversationId_createdAt_idx_44d4ac61"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Message_conversationId_createdAt_idx_44d4ac61\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Message_conversationId_createdAt_idx_44d4ac61\"",
+        "sql": "CREATE INDEX \"Message_conversationId_createdAt_idx_44d4ac61\" ON \"Message\" (\"conversationId\", \"createdAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Message_conversationId_createdAt_idx_44d4ac61\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Message_conversationId_createdAt_idx_44d4ac61"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Message_conversationId_createdAt_idx_44d4ac61\""
+        }
+      },
+      {
+        "description": "verify index \"Message_conversationId_createdAt_idx_44d4ac61\" on \"Message\" covers (conversationId, createdAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Message') WHERE name = 'Message_conversationId_createdAt_idx_44d4ac61' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Message_conversationId_createdAt_idx_44d4ac61') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Message_conversationId_createdAt_idx_44d4ac61') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'conversationId', 0), (1, 'createdAt', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.Message.Message_conversationId_idx_669215a6",
+    "label": "Create index Message_conversationId_idx_669215a6 on Message",
+    "summary": "Creates index Message_conversationId_idx_669215a6 on Message",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Message_conversationId_idx_669215a6",
+        "table": "Message"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Message_conversationId_idx_669215a6\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Message_conversationId_idx_669215a6"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Message_conversationId_idx_669215a6\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Message_conversationId_idx_669215a6\"",
+        "sql": "CREATE INDEX \"Message_conversationId_idx_669215a6\" ON \"Message\" (\"conversationId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Message_conversationId_idx_669215a6\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Message_conversationId_idx_669215a6"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Message_conversationId_idx_669215a6\""
+        }
+      },
+      {
+        "description": "verify index \"Message_conversationId_idx_669215a6\" on \"Message\" covers (conversationId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Message') WHERE name = 'Message_conversationId_idx_669215a6' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Message_conversationId_idx_669215a6') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Message_conversationId_idx_669215a6') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'conversationId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Message.Message_role_idx_2c1ddf83",
+    "label": "Create index Message_role_idx_2c1ddf83 on Message",
+    "summary": "Creates index Message_role_idx_2c1ddf83 on Message",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Message_role_idx_2c1ddf83",
+        "table": "Message"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Message_role_idx_2c1ddf83\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Message_role_idx_2c1ddf83"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Message_role_idx_2c1ddf83\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Message_role_idx_2c1ddf83\"",
+        "sql": "CREATE INDEX \"Message_role_idx_2c1ddf83\" ON \"Message\" (\"role\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Message_role_idx_2c1ddf83\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Message_role_idx_2c1ddf83"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Message_role_idx_2c1ddf83\""
+        }
+      },
+      {
+        "description": "verify index \"Message_role_idx_2c1ddf83\" on \"Message\" covers (role)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Message') WHERE name = 'Message_role_idx_2c1ddf83' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Message_role_idx_2c1ddf83') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Message_role_idx_2c1ddf83') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'role', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Notification.Notification_alertId_idx_7e6f67f2",
+    "label": "Create index Notification_alertId_idx_7e6f67f2 on Notification",
+    "summary": "Creates index Notification_alertId_idx_7e6f67f2 on Notification",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Notification_alertId_idx_7e6f67f2",
+        "table": "Notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Notification_alertId_idx_7e6f67f2\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Notification_alertId_idx_7e6f67f2"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Notification_alertId_idx_7e6f67f2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Notification_alertId_idx_7e6f67f2\"",
+        "sql": "CREATE INDEX \"Notification_alertId_idx_7e6f67f2\" ON \"Notification\" (\"alertId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Notification_alertId_idx_7e6f67f2\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Notification_alertId_idx_7e6f67f2"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Notification_alertId_idx_7e6f67f2\""
+        }
+      },
+      {
+        "description": "verify index \"Notification_alertId_idx_7e6f67f2\" on \"Notification\" covers (alertId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Notification') WHERE name = 'Notification_alertId_idx_7e6f67f2' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Notification_alertId_idx_7e6f67f2') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Notification_alertId_idx_7e6f67f2') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'alertId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Notification.Notification_createdAt_idx_9575dbd7",
+    "label": "Create index Notification_createdAt_idx_9575dbd7 on Notification",
+    "summary": "Creates index Notification_createdAt_idx_9575dbd7 on Notification",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Notification_createdAt_idx_9575dbd7",
+        "table": "Notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Notification_createdAt_idx_9575dbd7\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Notification_createdAt_idx_9575dbd7"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Notification_createdAt_idx_9575dbd7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Notification_createdAt_idx_9575dbd7\"",
+        "sql": "CREATE INDEX \"Notification_createdAt_idx_9575dbd7\" ON \"Notification\" (\"createdAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Notification_createdAt_idx_9575dbd7\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Notification_createdAt_idx_9575dbd7"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Notification_createdAt_idx_9575dbd7\""
+        }
+      },
+      {
+        "description": "verify index \"Notification_createdAt_idx_9575dbd7\" on \"Notification\" covers (createdAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Notification') WHERE name = 'Notification_createdAt_idx_9575dbd7' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Notification_createdAt_idx_9575dbd7') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Notification_createdAt_idx_9575dbd7') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'createdAt', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Notification.Notification_severity_createdAt_idx_a0fd2e7d",
+    "label": "Create index Notification_severity_createdAt_idx_a0fd2e7d on Notification",
+    "summary": "Creates index Notification_severity_createdAt_idx_a0fd2e7d on Notification",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Notification_severity_createdAt_idx_a0fd2e7d",
+        "table": "Notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Notification_severity_createdAt_idx_a0fd2e7d\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Notification_severity_createdAt_idx_a0fd2e7d"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Notification_severity_createdAt_idx_a0fd2e7d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Notification_severity_createdAt_idx_a0fd2e7d\"",
+        "sql": "CREATE INDEX \"Notification_severity_createdAt_idx_a0fd2e7d\" ON \"Notification\" (\"severity\", \"createdAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Notification_severity_createdAt_idx_a0fd2e7d\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Notification_severity_createdAt_idx_a0fd2e7d"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Notification_severity_createdAt_idx_a0fd2e7d\""
+        }
+      },
+      {
+        "description": "verify index \"Notification_severity_createdAt_idx_a0fd2e7d\" on \"Notification\" covers (severity, createdAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Notification') WHERE name = 'Notification_severity_createdAt_idx_a0fd2e7d' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Notification_severity_createdAt_idx_a0fd2e7d') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Notification_severity_createdAt_idx_a0fd2e7d') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'severity', 0), (1, 'createdAt', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.NotificationRead.NotificationRead_notificationId_idx_adfe2654",
+    "label": "Create index NotificationRead_notificationId_idx_adfe2654 on NotificationRead",
+    "summary": "Creates index NotificationRead_notificationId_idx_adfe2654 on NotificationRead",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "NotificationRead_notificationId_idx_adfe2654",
+        "table": "NotificationRead"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"NotificationRead_notificationId_idx_adfe2654\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "NotificationRead_notificationId_idx_adfe2654"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"NotificationRead_notificationId_idx_adfe2654\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"NotificationRead_notificationId_idx_adfe2654\"",
+        "sql": "CREATE INDEX \"NotificationRead_notificationId_idx_adfe2654\" ON \"NotificationRead\" (\"notificationId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"NotificationRead_notificationId_idx_adfe2654\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "NotificationRead_notificationId_idx_adfe2654"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"NotificationRead_notificationId_idx_adfe2654\""
+        }
+      },
+      {
+        "description": "verify index \"NotificationRead_notificationId_idx_adfe2654\" on \"NotificationRead\" covers (notificationId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('NotificationRead') WHERE name = 'NotificationRead_notificationId_idx_adfe2654' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('NotificationRead_notificationId_idx_adfe2654') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('NotificationRead_notificationId_idx_adfe2654') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'notificationId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.NotificationRead.NotificationRead_userId_idx_a489d58a",
+    "label": "Create index NotificationRead_userId_idx_a489d58a on NotificationRead",
+    "summary": "Creates index NotificationRead_userId_idx_a489d58a on NotificationRead",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "NotificationRead_userId_idx_a489d58a",
+        "table": "NotificationRead"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"NotificationRead_userId_idx_a489d58a\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "NotificationRead_userId_idx_a489d58a"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"NotificationRead_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"NotificationRead_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"NotificationRead_userId_idx_a489d58a\" ON \"NotificationRead\" (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"NotificationRead_userId_idx_a489d58a\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "NotificationRead_userId_idx_a489d58a"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"NotificationRead_userId_idx_a489d58a\""
+        }
+      },
+      {
+        "description": "verify index \"NotificationRead_userId_idx_a489d58a\" on \"NotificationRead\" covers (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('NotificationRead') WHERE name = 'NotificationRead_userId_idx_a489d58a' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('NotificationRead_userId_idx_a489d58a') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('NotificationRead_userId_idx_a489d58a') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'userId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.NotificationRead.NotificationRead_userId_readAt_idx_8bd92969",
+    "label": "Create index NotificationRead_userId_readAt_idx_8bd92969 on NotificationRead",
+    "summary": "Creates index NotificationRead_userId_readAt_idx_8bd92969 on NotificationRead",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "NotificationRead_userId_readAt_idx_8bd92969",
+        "table": "NotificationRead"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"NotificationRead_userId_readAt_idx_8bd92969\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "NotificationRead_userId_readAt_idx_8bd92969"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"NotificationRead_userId_readAt_idx_8bd92969\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"NotificationRead_userId_readAt_idx_8bd92969\"",
+        "sql": "CREATE INDEX \"NotificationRead_userId_readAt_idx_8bd92969\" ON \"NotificationRead\" (\"userId\", \"readAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"NotificationRead_userId_readAt_idx_8bd92969\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "NotificationRead_userId_readAt_idx_8bd92969"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"NotificationRead_userId_readAt_idx_8bd92969\""
+        }
+      },
+      {
+        "description": "verify index \"NotificationRead_userId_readAt_idx_8bd92969\" on \"NotificationRead\" covers (userId, readAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('NotificationRead') WHERE name = 'NotificationRead_userId_readAt_idx_8bd92969' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('NotificationRead_userId_readAt_idx_8bd92969') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('NotificationRead_userId_readAt_idx_8bd92969') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'userId', 0), (1, 'readAt', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.Performance.Performance_createdAt_idx_9575dbd7",
+    "label": "Create index Performance_createdAt_idx_9575dbd7 on Performance",
+    "summary": "Creates index Performance_createdAt_idx_9575dbd7 on Performance",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Performance_createdAt_idx_9575dbd7",
+        "table": "Performance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Performance_createdAt_idx_9575dbd7\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Performance_createdAt_idx_9575dbd7"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Performance_createdAt_idx_9575dbd7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Performance_createdAt_idx_9575dbd7\"",
+        "sql": "CREATE INDEX \"Performance_createdAt_idx_9575dbd7\" ON \"Performance\" (\"createdAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Performance_createdAt_idx_9575dbd7\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Performance_createdAt_idx_9575dbd7"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Performance_createdAt_idx_9575dbd7\""
+        }
+      },
+      {
+        "description": "verify index \"Performance_createdAt_idx_9575dbd7\" on \"Performance\" covers (createdAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Performance') WHERE name = 'Performance_createdAt_idx_9575dbd7' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Performance_createdAt_idx_9575dbd7') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Performance_createdAt_idx_9575dbd7') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'createdAt', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Performance.Performance_developerId_idx_656c5b34",
+    "label": "Create index Performance_developerId_idx_656c5b34 on Performance",
+    "summary": "Creates index Performance_developerId_idx_656c5b34 on Performance",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Performance_developerId_idx_656c5b34",
+        "table": "Performance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Performance_developerId_idx_656c5b34\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Performance_developerId_idx_656c5b34"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Performance_developerId_idx_656c5b34\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Performance_developerId_idx_656c5b34\"",
+        "sql": "CREATE INDEX \"Performance_developerId_idx_656c5b34\" ON \"Performance\" (\"developerId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Performance_developerId_idx_656c5b34\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Performance_developerId_idx_656c5b34"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Performance_developerId_idx_656c5b34\""
+        }
+      },
+      {
+        "description": "verify index \"Performance_developerId_idx_656c5b34\" on \"Performance\" covers (developerId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Performance') WHERE name = 'Performance_developerId_idx_656c5b34' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Performance_developerId_idx_656c5b34') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Performance_developerId_idx_656c5b34') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'developerId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Performance.Performance_period_idx_a9ce6357",
+    "label": "Create index Performance_period_idx_a9ce6357 on Performance",
+    "summary": "Creates index Performance_period_idx_a9ce6357 on Performance",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Performance_period_idx_a9ce6357",
+        "table": "Performance"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Performance_period_idx_a9ce6357\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Performance_period_idx_a9ce6357"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Performance_period_idx_a9ce6357\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Performance_period_idx_a9ce6357\"",
+        "sql": "CREATE INDEX \"Performance_period_idx_a9ce6357\" ON \"Performance\" (\"period\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Performance_period_idx_a9ce6357\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Performance_period_idx_a9ce6357"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Performance_period_idx_a9ce6357\""
+        }
+      },
+      {
+        "description": "verify index \"Performance_period_idx_a9ce6357\" on \"Performance\" covers (period)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Performance') WHERE name = 'Performance_period_idx_a9ce6357' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Performance_period_idx_a9ce6357') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Performance_period_idx_a9ce6357') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'period', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Skill.Skill_developerId_idx_656c5b34",
+    "label": "Create index Skill_developerId_idx_656c5b34 on Skill",
+    "summary": "Creates index Skill_developerId_idx_656c5b34 on Skill",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Skill_developerId_idx_656c5b34",
+        "table": "Skill"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Skill_developerId_idx_656c5b34\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Skill_developerId_idx_656c5b34"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Skill_developerId_idx_656c5b34\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Skill_developerId_idx_656c5b34\"",
+        "sql": "CREATE INDEX \"Skill_developerId_idx_656c5b34\" ON \"Skill\" (\"developerId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Skill_developerId_idx_656c5b34\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Skill_developerId_idx_656c5b34"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Skill_developerId_idx_656c5b34\""
+        }
+      },
+      {
+        "description": "verify index \"Skill_developerId_idx_656c5b34\" on \"Skill\" covers (developerId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Skill') WHERE name = 'Skill_developerId_idx_656c5b34' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Skill_developerId_idx_656c5b34') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Skill_developerId_idx_656c5b34') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'developerId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.Skill.Skill_name_idx_ce87e6ba",
+    "label": "Create index Skill_name_idx_ce87e6ba on Skill",
+    "summary": "Creates index Skill_name_idx_ce87e6ba on Skill",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "Skill_name_idx_ce87e6ba",
+        "table": "Skill"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Skill_name_idx_ce87e6ba\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Skill_name_idx_ce87e6ba"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Skill_name_idx_ce87e6ba\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Skill_name_idx_ce87e6ba\"",
+        "sql": "CREATE INDEX \"Skill_name_idx_ce87e6ba\" ON \"Skill\" (\"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Skill_name_idx_ce87e6ba\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "Skill_name_idx_ce87e6ba"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Skill_name_idx_ce87e6ba\""
+        }
+      },
+      {
+        "description": "verify index \"Skill_name_idx_ce87e6ba\" on \"Skill\" covers (name)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('Skill') WHERE name = 'Skill_name_idx_ce87e6ba' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Skill_name_idx_ce87e6ba') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('Skill_name_idx_ce87e6ba') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'name', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.StaffingAlert.StaffingAlert_entityType_entityId_idx_ea0fa809",
+    "label": "Create index StaffingAlert_entityType_entityId_idx_ea0fa809 on StaffingAlert",
+    "summary": "Creates index StaffingAlert_entityType_entityId_idx_ea0fa809 on StaffingAlert",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "StaffingAlert_entityType_entityId_idx_ea0fa809",
+        "table": "StaffingAlert"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StaffingAlert_entityType_entityId_idx_ea0fa809\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "StaffingAlert_entityType_entityId_idx_ea0fa809"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StaffingAlert_entityType_entityId_idx_ea0fa809\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StaffingAlert_entityType_entityId_idx_ea0fa809\"",
+        "sql": "CREATE INDEX \"StaffingAlert_entityType_entityId_idx_ea0fa809\" ON \"StaffingAlert\" (\"entityType\", \"entityId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StaffingAlert_entityType_entityId_idx_ea0fa809\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "StaffingAlert_entityType_entityId_idx_ea0fa809"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"StaffingAlert_entityType_entityId_idx_ea0fa809\""
+        }
+      },
+      {
+        "description": "verify index \"StaffingAlert_entityType_entityId_idx_ea0fa809\" on \"StaffingAlert\" covers (entityType, entityId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('StaffingAlert') WHERE name = 'StaffingAlert_entityType_entityId_idx_ea0fa809' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('StaffingAlert_entityType_entityId_idx_ea0fa809') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('StaffingAlert_entityType_entityId_idx_ea0fa809') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'entityType', 0), (1, 'entityId', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.StaffingAlert.StaffingAlert_status_lastSeenAt_idx_2807638d",
+    "label": "Create index StaffingAlert_status_lastSeenAt_idx_2807638d on StaffingAlert",
+    "summary": "Creates index StaffingAlert_status_lastSeenAt_idx_2807638d on StaffingAlert",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "StaffingAlert_status_lastSeenAt_idx_2807638d",
+        "table": "StaffingAlert"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StaffingAlert_status_lastSeenAt_idx_2807638d\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "StaffingAlert_status_lastSeenAt_idx_2807638d"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StaffingAlert_status_lastSeenAt_idx_2807638d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StaffingAlert_status_lastSeenAt_idx_2807638d\"",
+        "sql": "CREATE INDEX \"StaffingAlert_status_lastSeenAt_idx_2807638d\" ON \"StaffingAlert\" (\"status\", \"lastSeenAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StaffingAlert_status_lastSeenAt_idx_2807638d\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "StaffingAlert_status_lastSeenAt_idx_2807638d"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"StaffingAlert_status_lastSeenAt_idx_2807638d\""
+        }
+      },
+      {
+        "description": "verify index \"StaffingAlert_status_lastSeenAt_idx_2807638d\" on \"StaffingAlert\" covers (status, lastSeenAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('StaffingAlert') WHERE name = 'StaffingAlert_status_lastSeenAt_idx_2807638d' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('StaffingAlert_status_lastSeenAt_idx_2807638d') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('StaffingAlert_status_lastSeenAt_idx_2807638d') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'status', 0), (1, 'lastSeenAt', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.StaffingAlert.StaffingAlert_type_severity_idx_95226a27",
+    "label": "Create index StaffingAlert_type_severity_idx_95226a27 on StaffingAlert",
+    "summary": "Creates index StaffingAlert_type_severity_idx_95226a27 on StaffingAlert",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "StaffingAlert_type_severity_idx_95226a27",
+        "table": "StaffingAlert"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StaffingAlert_type_severity_idx_95226a27\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "StaffingAlert_type_severity_idx_95226a27"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StaffingAlert_type_severity_idx_95226a27\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StaffingAlert_type_severity_idx_95226a27\"",
+        "sql": "CREATE INDEX \"StaffingAlert_type_severity_idx_95226a27\" ON \"StaffingAlert\" (\"type\", \"severity\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StaffingAlert_type_severity_idx_95226a27\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "StaffingAlert_type_severity_idx_95226a27"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"StaffingAlert_type_severity_idx_95226a27\""
+        }
+      },
+      {
+        "description": "verify index \"StaffingAlert_type_severity_idx_95226a27\" on \"StaffingAlert\" covers (type, severity)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('StaffingAlert') WHERE name = 'StaffingAlert_type_severity_idx_95226a27' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('StaffingAlert_type_severity_idx_95226a27') WHERE \"key\" = 1)) = 2 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('StaffingAlert_type_severity_idx_95226a27') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'type', 0), (1, 'severity', 0))) = 2"
+      }
+    ]
+  },
+  {
+    "id": "index.WorkerLease.WorkerLease_expiresAt_idx_6b6b8c10",
+    "label": "Create index WorkerLease_expiresAt_idx_6b6b8c10 on WorkerLease",
+    "summary": "Creates index WorkerLease_expiresAt_idx_6b6b8c10 on WorkerLease",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "WorkerLease_expiresAt_idx_6b6b8c10",
+        "table": "WorkerLease"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WorkerLease_expiresAt_idx_6b6b8c10\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "WorkerLease_expiresAt_idx_6b6b8c10"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WorkerLease_expiresAt_idx_6b6b8c10\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WorkerLease_expiresAt_idx_6b6b8c10\"",
+        "sql": "CREATE INDEX \"WorkerLease_expiresAt_idx_6b6b8c10\" ON \"WorkerLease\" (\"expiresAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WorkerLease_expiresAt_idx_6b6b8c10\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "WorkerLease_expiresAt_idx_6b6b8c10"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"WorkerLease_expiresAt_idx_6b6b8c10\""
+        }
+      },
+      {
+        "description": "verify index \"WorkerLease_expiresAt_idx_6b6b8c10\" on \"WorkerLease\" covers (expiresAt)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('WorkerLease') WHERE name = 'WorkerLease_expiresAt_idx_6b6b8c10' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('WorkerLease_expiresAt_idx_6b6b8c10') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('WorkerLease_expiresAt_idx_6b6b8c10') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'expiresAt', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.account.account_userId_idx_a489d58a",
+    "label": "Create index account_userId_idx_a489d58a on account",
+    "summary": "Creates index account_userId_idx_a489d58a on account",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "account_userId_idx_a489d58a",
+        "table": "account"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"account_userId_idx_a489d58a\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "account_userId_idx_a489d58a"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"account_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"account_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"account_userId_idx_a489d58a\" ON \"account\" (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"account_userId_idx_a489d58a\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "account_userId_idx_a489d58a"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"account_userId_idx_a489d58a\""
+        }
+      },
+      {
+        "description": "verify index \"account_userId_idx_a489d58a\" on \"account\" covers (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('account') WHERE name = 'account_userId_idx_a489d58a' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('account_userId_idx_a489d58a') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('account_userId_idx_a489d58a') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'userId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.session.session_userId_idx_a489d58a",
+    "label": "Create index session_userId_idx_a489d58a on session",
+    "summary": "Creates index session_userId_idx_a489d58a on session",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "session_userId_idx_a489d58a",
+        "table": "session"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"session_userId_idx_a489d58a\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "session_userId_idx_a489d58a"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"session_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"session_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"session_userId_idx_a489d58a\" ON \"session\" (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"session_userId_idx_a489d58a\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "session_userId_idx_a489d58a"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"session_userId_idx_a489d58a\""
+        }
+      },
+      {
+        "description": "verify index \"session_userId_idx_a489d58a\" on \"session\" covers (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('session') WHERE name = 'session_userId_idx_a489d58a' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('session_userId_idx_a489d58a') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('session_userId_idx_a489d58a') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'userId', 0))) = 1"
+      }
+    ]
+  },
+  {
+    "id": "index.verification.verification_identifier_idx_79a0dbb3",
+    "label": "Create index verification_identifier_idx_79a0dbb3 on verification",
+    "summary": "Creates index verification_identifier_idx_79a0dbb3 on verification",
+    "operationClass": "additive",
+    "target": {
+      "id": "sqlite",
+      "details": {
+        "objectType": "index",
+        "name": "verification_identifier_idx_79a0dbb3",
+        "table": "verification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"verification_identifier_idx_79a0dbb3\" is missing",
+        "sql": "SELECT COUNT(*) = 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "verification_identifier_idx_79a0dbb3"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"verification_identifier_idx_79a0dbb3\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"verification_identifier_idx_79a0dbb3\"",
+        "sql": "CREATE INDEX \"verification_identifier_idx_79a0dbb3\" ON \"verification\" (\"identifier\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"verification_identifier_idx_79a0dbb3\" exists",
+        "sql": "SELECT COUNT(*) > 0 AS \"result\" FROM \"sqlite_master\" WHERE (\"type\" = ?1 AND \"name\" = ?2)",
+        "params": [
+          "index",
+          "verification_identifier_idx_79a0dbb3"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"verification_identifier_idx_79a0dbb3\""
+        }
+      },
+      {
+        "description": "verify index \"verification_identifier_idx_79a0dbb3\" on \"verification\" covers (identifier)",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pragma_index_list('verification') WHERE name = 'verification_identifier_idx_79a0dbb3' AND \"unique\" = 0) AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('verification_identifier_idx_79a0dbb3') WHERE \"key\" = 1)) = 1 AND (SELECT COUNT(*) FROM (SELECT seqno, name, \"desc\" FROM pragma_index_xinfo('verification_identifier_idx_79a0dbb3') WHERE \"key\" = 1) WHERE (seqno, name, \"desc\") IN (VALUES (0, 'identifier', 0))) = 1"
+      }
+    ]
+  }
+]
