@@ -146,8 +146,8 @@ jobs:
 
       - name: Apply and verify PostgreSQL migrations
         run: |
-          pnpm --filter @workspace/db exec prisma db migrate
-          pnpm --filter @workspace/db exec prisma db verify
+          pnpm --filter @workspace/db exec prisma db migrate --config prisma.config.postgres.ts
+          pnpm --filter @workspace/db exec prisma db verify --config prisma.config.postgres.ts
 
       - name: Seed PostgreSQL test data
         run: pnpm run db:seed
