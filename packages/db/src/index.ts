@@ -124,7 +124,18 @@ export const prisma = new Proxy(
                     const orm = isPostgres ? (client.orm as any).public : client.orm;
                     const modelKey = modelNameMap[name.toLowerCase()];
                     if (!modelKey) throw new Error(`Unknown model: ${name}`);
-                    const model = orm[modelKey];
+                    let model = orm[modelKey];
+                    if (!model) model = orm[name];
+                    if (!model) model = orm[name.charAt(0).toUpperCase() + name.slice(1)];
+                    if (!model) {
+                      for (const rootName of Object.keys(contractRoots)) {
+                        if (rootName.toLowerCase() === name.toLowerCase()) {
+                          model = orm[rootName];
+                          break;
+                        }
+                      }
+                    }
+                    if (!model) throw new Error(`Model "${name}" not found in ORM`);
                     const wrapped = wrapModel(model);
                     return wrapped[methodName](...args);
                   });
@@ -133,7 +144,18 @@ export const prisma = new Proxy(
                 const orm = isPostgres ? client.orm.public : client.orm;
                 const modelKey = modelNameMap[name.toLowerCase()];
                 if (!modelKey) throw new Error(`Unknown model: ${name}`);
-                const model = orm[modelKey];
+                let model = orm[modelKey];
+                if (!model) model = orm[name];
+                if (!model) model = orm[name.charAt(0).toUpperCase() + name.slice(1)];
+                if (!model) {
+                  for (const rootName of Object.keys(contractRoots)) {
+                    if (rootName.toLowerCase() === name.toLowerCase()) {
+                      model = orm[rootName];
+                      break;
+                    }
+                  }
+                }
+                if (!model) throw new Error(`Model "${name}" not found in ORM`);
                 const wrapped = wrapModel(model);
                 return wrapped[methodName](...args);
               };
@@ -379,10 +401,9 @@ function wrapModel(collection: any): any {
       else c = c.where(all());
       return c.deleteFirst();
     },
-    deleteMany: async (args: any = {}) => {
+    deleteMany: async () => {
       let c: any = collection;
-      if (args.where) c = translateWhere(c, args.where);
-      else c = c.where(all());
+      c = c.where(all());
       const count = await c.deleteAndCount();
       return { count };
     },

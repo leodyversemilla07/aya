@@ -254,7 +254,7 @@ async function seed() {
       projectName: 'Metrobank API Gateway',
       status: 'active',
       startDate: addDays(today, -90),
-      endDate: null,
+      endDate: addDays(today, 365),
       developer: 'Diego Cruz',
       client: 'Metrobank',
     },
@@ -314,7 +314,7 @@ async function seed() {
     },
     {
       startDate: addDays(today, -90),
-      endDate: null,
+      endDate: addDays(today, 365),
       billingRate: '180000',
       status: 'active',
       developer: 'Diego Cruz',
