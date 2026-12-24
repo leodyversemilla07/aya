@@ -214,12 +214,11 @@ async function seed() {
   const developerIdByName = new Map<string, string>();
 
   for (const dev of developerData) {
-    const { skills, ...rest } = dev as any;
+    const { skills: devSkills, ...rest } = dev as any;
     const created = await prisma.developer.create({
-      data: { ...rest, skills: { create: skills } },
+      data: { ...rest, skills: { create: devSkills } },
     });
-    // eslint-disable-next-line no-console
-    console.log(`Created developer ${created.name} with ${skills.length} skills.`);
+    console.log(`Created developer ${created.name} with ${devSkills.length} skills.`);
     developerIdByName.set(created.name, created.id);
   }
 
@@ -417,7 +416,6 @@ async function seed() {
     prisma.performance.count(),
   ]);
 
-  // eslint-disable-next-line no-console
   console.log(
     `Seed complete: ${counts[0]} clients, ${counts[1]} developers, ${counts[2]} skills, ` +
       `${counts[3]} assignments, ${counts[4]} contracts, ${counts[5]} performance records.`,
@@ -426,7 +424,6 @@ async function seed() {
 
 seed()
   .catch((error) => {
-    // eslint-disable-next-line no-console
     console.error('Seed failed:', error);
     process.exit(1);
   })
