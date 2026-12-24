@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import dotenv from 'dotenv';
-import { prisma } from './index';
+import { prisma } from './index.ts';
 
 const envPath = [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../../.env')].find(
   existsSync,
