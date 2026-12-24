@@ -14,8 +14,8 @@ export class MetricsService {
   async render(now = new Date()): Promise<string> {
     const [
       lease,
-      transitions,
-      deliveryStatuses,
+      transitionCounts,
+      deliveryCounts,
       attempts,
       notificationCount,
       notificationReadCount,
@@ -25,19 +25,36 @@ export class MetricsService {
       escalationChannels,
     ] = await Promise.all([
       prisma.workerLease.findUnique({ where: { name: 'staffing-alerts' } }),
-      prisma.alertDelivery.groupBy({ by: ['event'], _count: { _all: true } }),
-      prisma.alertDelivery.groupBy({ by: ['status'], _count: { _all: true } }),
+      (async () => {
+        const counts: Record<string, number> = {};
+        for (const event of ['opened', 'updated', 'reopened', 'resolved', 'escalated']) {
+          counts[event] = await prisma.alertDelivery.count({ where: { event } });
+        }
+        return counts;
+      })(),
+      (async () => {
+        const counts: Record<string, number> = {};
+        for (const status of ['pending', 'processing', 'succeeded', 'failed']) {
+          counts[status] = await prisma.alertDelivery.count({ where: { status } });
+        }
+        return counts;
+      })(),
       prisma.alertDelivery.aggregate({ _sum: { attemptCount: true } }),
       prisma.notification.count(),
       prisma.notificationRead.count(),
       prisma.staffingAlert.count({ where: { status: 'open' } }),
       prisma.staffingAlert.count({ where: { status: 'resolved' } }),
-      prisma.escalation.groupBy({ by: ['policyId'], _count: { _all: true } }),
+      (async () => {
+        const counts: Record<string, number> = {};
+        const policies = await prisma.escalationPolicy.findMany({ select: { id: true } });
+        for (const policy of policies) {
+          counts[policy.id] = await prisma.escalation.count({ where: { policyId: policy.id } });
+        }
+        return counts;
+      })(),
       prisma.escalationChannel.count(),
     ]);
 
-    const transitionCounts = new Map(transitions.map((row) => [row.event, row._count._all]));
-    const deliveryCounts = new Map(deliveryStatuses.map((row) => [row.status, row._count._all]));
     const workerLagSeconds = lease?.lastRunAt
       ? Math.max(0, (now.getTime() - lease.lastRunAt.getTime()) / 1_000)
       : 0;
@@ -106,7 +123,7 @@ export class MetricsService {
     for (const event of ['opened', 'updated', 'reopened', 'resolved', 'escalated']) {
       output += metric(
         'aya_alert_transitions_total',
-        transitionCounts.get(event) ?? 0,
+        transitionCounts[event] ?? 0,
         `{event="${event}"}`,
       );
     }
@@ -119,7 +136,7 @@ export class MetricsService {
     for (const status of ['pending', 'processing', 'succeeded', 'failed']) {
       output += metric(
         'aya_alert_webhook_delivery_status',
-        deliveryCounts.get(status) ?? 0,
+        deliveryCounts[status] ?? 0,
         `{status="${status}"}`,
       );
     }
@@ -160,20 +177,20 @@ export class MetricsService {
       'counter',
     );
     const policyNames = new Map(
-      escalationsByPolicy.length
+      Object.keys(escalationsByPolicy).length
         ? (
             await prisma.escalationPolicy.findMany({
-              where: { id: { in: escalationsByPolicy.map((row) => row.policyId) } },
+              where: { id: { in: Object.keys(escalationsByPolicy) } },
               select: { id: true, name: true },
             })
           ).map((policy) => [policy.id, policy.name])
         : [],
     );
-    for (const row of escalationsByPolicy) {
-      const policyName = policyNames.get(row.policyId) ?? 'unknown';
+    for (const [policyId, count] of Object.entries(escalationsByPolicy)) {
+      const policyName = String(policyNames.get(policyId)) ?? 'unknown';
       output += metric(
         'aya_alert_escalations_total',
-        row._count._all,
+        count,
         `{policy="${policyName.replace(/["\\]/g, '')}"}`,
       );
     }

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
     "enabled": true,
@@ -66,6 +66,11 @@
       "!**/*.css",
       "!**/packages/db/prisma/dev.db",
       "!**/packages/db/prisma/migrations",
+      "!**/packages/db/prisma/migrations-postgresql",
+      "!**/packages/db/prisma/contract.d.ts",
+      "!**/packages/db/prisma/contract.json",
+      "!**/packages/db/prisma/contract.postgresql.d.ts",
+      "!**/packages/db/prisma/contract.postgresql.json",
       "!**/packages/db/.prisma/client",
       "!**/packages/ui/src/components"
     ]

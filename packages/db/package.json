@@ -2,6 +2,7 @@
   "name": "@workspace/db",
   "version": "0.0.1",
   "private": true,
+  "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -15,30 +16,34 @@
     "prisma"
   ],
   "scripts": {
-    "build": "node scripts/sync-postgres-schema.mjs && prisma generate && tsc -p tsconfig.json",
-    "typecheck": "node scripts/sync-postgres-schema.mjs && prisma generate && tsc --noEmit",
-    "generate": "prisma generate",
-    "schema:postgres": "node scripts/sync-postgres-schema.mjs",
-    "push": "prisma db push",
-    "migrate:dev": "prisma migrate dev",
-    "migrate:deploy": "prisma migrate deploy",
-    "migrate:drift": "rm -f shadow.db shadow.db-journal && prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --exit-code --shadow-database-url file:./shadow.db",
+    "build": "node scripts/sync-postgres-contract.mjs && prisma contract emit && prisma contract emit --config prisma.config.postgres.ts && tsc -p tsconfig.json",
+    "typecheck": "node scripts/sync-postgres-contract.mjs && prisma contract emit && prisma contract emit --config prisma.config.postgres.ts && tsc --noEmit",
+    "generate": "prisma contract emit && prisma contract emit --config prisma.config.postgres.ts",
+    "schema:postgres": "node scripts/sync-postgres-contract.mjs",
+    "migrate:dev": "prisma db update",
+    "migrate:deploy": "prisma db migrate",
+    "migrate:drift": "prisma db verify",
     "seed": "tsx src/seed.ts",
-    "studio": "prisma studio",
-    "postinstall": "prisma generate"
+    "studio": "echo 'Prisma Studio is not available in Prisma 8'"
   },
   "dependencies": {
-    "@prisma/adapter-better-sqlite3": "^7.10.1",
-    "@prisma/client": "^7.10.1",
-    "@prisma/client-runtime-utils": "^7.10.1",
-    "@types/better-sqlite3": "^9.6.0",
-    "dotenv": "^18.0.9"
+    "@prisma/orm-better-auth": "~8.0.1",
+    "@prisma/orm-framework": "~8.0.1",
+    "@prisma/orm-family-sql": "~8.0.1",
+    "@prisma/orm-sqlite": "8.0.1-ea.0",
+    "@prisma/orm-target-sqlite": "~8.0.1-ea.0",
+    "@prisma/orm-postgres": "8.0.1",
+    "@prisma/orm-target-postgres": "~8.0.1",
+    "@prisma/orm-toolchain": "~8.0.1",
+    "dotenv": "^18.0.10",
+    "pg": "^8.22.0",
+    "temporal-polyfill": "^1.0.8"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@^7.1.2",
-    "prisma": "^7.10.1",
-    "tsx": "^4.21.0",
+    "prisma": "8.0.1",
+    "tsx": "^4.23.16",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

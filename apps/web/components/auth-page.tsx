@@ -7,7 +7,10 @@ export function AuthPage({ children }: { children: ReactNode }) {
     <main className="grid min-h-svh lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-6 md:p-10">
         <div className="flex justify-center gap-2 md:justify-start">
-          <Link href="/" className="flex items-center gap-2 font-medium">
+          {/* Home is auth-gated: prefetching it while signed out caches the
+              sign-in redirect in the client router and breaks navigation after
+              a successful login. */}
+          <Link href="/" prefetch={false} className="flex items-center gap-2 font-medium">
             <Image
               src="/brand/aya-logo.svg"
               alt="Aya"

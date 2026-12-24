@@ -1,7 +1,7 @@
+import { prismaAdapter } from '@prisma/orm-better-auth';
 import { prisma } from '@workspace/db';
 import { getAuthEnv } from '@workspace/env';
 import { betterAuth } from 'better-auth';
-import { prismaAdapter } from 'better-auth/adapters/prisma';
 
 export { normalizeUserRole, USER_ROLES, type UserRole } from './roles.js';
 
@@ -14,13 +14,9 @@ const configuredAdminEmails = new Set(
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean),
 );
-const databaseUrl = process.env.DATABASE_URL ?? '';
-const provider = /^postgres(ql)?:\/\//i.test(databaseUrl) ? 'postgresql' : 'sqlite';
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma, {
-    provider,
-  }),
+  database: prismaAdapter(prisma),
   baseURL,
   secret,
   emailAndPassword: {

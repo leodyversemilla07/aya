@@ -487,7 +487,7 @@ async function getUtilizationHandler(args: z.infer<typeof schemas.get_utilizatio
 
   for (const developer of developers) {
     const isActive = developer.assignments.length > 0;
-    const seniority = developer.seniority;
+    const seniority = String(developer.seniority);
 
     if (!bySeniority[seniority]) {
       bySeniority[seniority] = { total: 0, active: 0, bench: 0 };
@@ -498,9 +498,9 @@ async function getUtilizationHandler(args: z.infer<typeof schemas.get_utilizatio
 
     // A developer is counted once per client even when they hold more than
     // one assignment there, so the breakdown never exceeds the total.
-    const clientNames = new Set(developer.assignments.map((a) => a.client.name));
+    const clientNames = new Set(developer.assignments.map((a) => String(a.client?.name)));
     for (const clientName of clientNames) {
-      byClient[clientName] = (byClient[clientName] ?? 0) + 1;
+      byClient[String(clientName)] = (byClient[String(clientName)] ?? 0) + 1;
     }
   }
 

@@ -3,16 +3,13 @@
  *
  * SQLite and PostgreSQL disagree about string matching: SQLite's `LIKE` is
  * already case-insensitive for ASCII, while PostgreSQL's `LIKE` is
- * case-sensitive and needs `ILIKE`. Prisma exposes that difference through the
- * `mode` argument of a string filter, but the SQLite engine rejects `mode`
- * outright, so the filter has to be built for the database in use.
+ * case-sensitive and needs `ILIKE`. Prisma 8 exposes both through the `.like()`
+ * and `.ilike()` field operators, which work on SQLite and PostgreSQL alike.
  */
 
-/** A `contains` filter that ignores case on both SQLite and PostgreSQL. */
+/** A case-insensitive "contains" pattern, usable with `.like()` or `.ilike()`. */
 export interface CaseInsensitiveContainsFilter {
-  contains: string;
-  /** Only understood by the PostgreSQL engine. */
-  mode?: 'insensitive';
+  pattern: string;
 }
 
 /** Reports whether the configured datasource is PostgreSQL. */
@@ -23,14 +20,10 @@ export function isPostgresProvider(
 }
 
 /**
- * Builds a "contains" filter that ignores case, so the same query returns the
- * same rows on SQLite and PostgreSQL.
+ * Builds a case-insensitive "contains" pattern for a search value, so the same
+ * query returns the same rows on SQLite and PostgreSQL. Use with `.ilike()`
+ * (PostgreSQL) or `.like()` (SQLite, which is already case-insensitive for ASCII).
  */
-export function containsIgnoreCase(
-  value: string,
-  databaseUrl: string | undefined = process.env.DATABASE_URL,
-): CaseInsensitiveContainsFilter {
-  return isPostgresProvider(databaseUrl)
-    ? { contains: value, mode: 'insensitive' }
-    : { contains: value };
+export function containsIgnoreCase(value: string): CaseInsensitiveContainsFilter {
+  return { pattern: `%${value}%` };
 }

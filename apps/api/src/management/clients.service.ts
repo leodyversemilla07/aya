@@ -201,13 +201,13 @@ export class ClientsService {
     });
 
     const affectedDeveloperIds = [
-      ...new Set(affectedDevelopers.map((assignment) => assignment.developerId)),
+      ...new Set(affectedDevelopers.map((assignment) => String(assignment.developerId))),
     ];
 
     await prisma.$transaction(async (tx) => {
       await tx.client.delete({ where: { id } });
       for (const developerId of affectedDeveloperIds) {
-        await syncBenchState(tx, developerId);
+        await syncBenchState(tx, developerId as string);
       }
       await writeAudit(tx, actor, {
         action: 'delete',

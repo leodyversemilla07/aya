@@ -120,11 +120,8 @@ export class AdminService {
         // Serializable role changes can conflict when two administrators are
         // demoted concurrently. Retry once so the final admin check remains
         // authoritative under concurrent requests.
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          (error as { code?: string }).code === 'P2034' &&
-          attempt === 0
-        ) {
+        const prismaError = error as { code?: string };
+        if (prismaError.code === 'P2034' && attempt === 0) {
           continue;
         }
         throw error as Error;

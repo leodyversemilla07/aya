@@ -9,10 +9,7 @@ test.describe('workspace roles', () => {
   test('enforces read, manager, and administrator access', async ({ browser }) => {
     const adminContext = await browser.newContext({ baseURL: WEB_URL });
     const adminPage = await adminContext.newPage();
-    const { email: adminEmail } = await signUp(adminPage, {
-      email: 'playwright-admin@example.com',
-      role: 'admin',
-    });
+    const { email: adminEmail } = await signUp(adminPage, { role: 'admin' });
 
     await adminPage.goto('/admin/users');
     await expect(adminPage.getByRole('heading', { name: 'Users' })).toBeVisible();

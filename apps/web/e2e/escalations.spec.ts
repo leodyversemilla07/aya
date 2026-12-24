@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { signUp } from './helpers';
 
 test('admin creates an escalation channel and policy', async ({ page }) => {
-  await signUp(page, { email: 'playwright-admin@example.com', role: 'admin' });
+  await signUp(page, { role: 'admin' });
 
   await page.getByRole('link', { name: 'Escalations' }).click();
   await expect(page).toHaveURL(/\/admin\/escalations$/);

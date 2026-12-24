@@ -28,9 +28,10 @@
   },
   "type": "module",
   "dependencies": {
-    "@workspace/env": "workspace:*",
+    "@prisma/orm-better-auth": "~8.0.1",
     "@workspace/db": "workspace:*",
-    "better-auth": "^1.7.15"
+    "@workspace/env": "workspace:*",
+    "better-auth": "^1.7.31"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
