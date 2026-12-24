@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { prisma } from '@workspace/db';
 import dotenv from 'dotenv';
+import { prisma } from '@workspace/db';
 
 const envPath = [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../../.env')].find(
   existsSync,
@@ -18,12 +18,6 @@ function startOfToday(): Date {
 
 function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * DAY_MS);
-}
-
-function _addMonths(date: Date, months: number): Date {
-  const result = new Date(date);
-  result.setUTCMonth(result.getUTCMonth() + months);
-  return result;
 }
 
 function currentQuarter(date: Date): string {
@@ -46,17 +40,13 @@ async function seed() {
   console.log(`Seeding Aya demo data for ${today.toISOString().slice(0, 10)}...`);
 
   if (process.env.SEED_RESET_USERS === 'true') {
-    // Browser tests need a deterministic first administrator. Audit events
-    // are reset with the users because their actor relation is nullable.
-    await prisma.auditLog.deleteMany();
+    await prisma.user.deleteMany();
     await prisma.session.deleteMany();
     await prisma.account.deleteMany();
     await prisma.verification.deleteMany();
     await prisma.user.deleteMany();
   }
 
-  // Business data is reset so the demo stays deterministic. Conversations are
-  // intentionally preserved unless SEED_RESET_CONVERSATIONS=true is set.
   await prisma.performance.deleteMany();
   await prisma.contract.deleteMany();
   await prisma.assignment.deleteMany();
