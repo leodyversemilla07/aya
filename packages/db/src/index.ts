@@ -165,21 +165,10 @@ export const prisma = new Proxy(
       }
       // Non-model property: map Prisma 7 special methods to Prisma 8 equivalents.
       if (name === '$executeRaw' || name === '$queryRaw') {
-        return (...args: any[]) => {
-          const [strings, ...values] = args;
-          const run = async (client: any) => {
-            const plan = client.raw.sql(strings, ...values);
-            if (name === '$executeRaw') {
-              const result = await client.execute(plan);
-              return result.affectedRows;
-            }
-            return client.query(plan);
-          };
+        return (strings: TemplateStringsArray, ...values: unknown[]) => {
+          const run = (client: any) => runRaw(client, name, strings, values);
           const c = getClient();
-          if (typeof c.then === 'function') {
-            return c.then(run);
-          }
-          return run(c as any);
+          return typeof c.then === 'function' ? c.then(run) : run(c);
         };
       }
       if (name === '$transaction') {
@@ -304,13 +293,8 @@ function facadeFor(handle: any): any {
           };
         }
         if (name === '$executeRaw' || name === '$queryRaw') {
-          return (strings: TemplateStringsArray, ...values: any[]) => {
-            const plan = handle.raw.sql(strings, ...values);
-            if (name === '$executeRaw') {
-              return handle.execute(plan).then((result: any) => result.affectedRows);
-            }
-            return handle.query(plan);
-          };
+          return (strings: TemplateStringsArray, ...values: unknown[]) =>
+            runRaw(handle, name, strings, values);
         }
         if (name === '$disconnect') return (...args: any[]) => handle.close?.(...args);
         const value = handle[name];
@@ -443,10 +427,80 @@ function operatorCondition(field: any, value: Record<string, unknown>): any {
   return combineConditions(parts);
 }
 
+function isCompoundUnique(key: string, value: unknown): value is Record<string, unknown> {
+  if (!isPlainObject(value)) return false;
+  const fields = Object.keys(value);
+  return fields.length > 1 && fields.join('_') === key;
+}
+
+/** Expands Prisma 7 compound unique keys such as `subject_day` into their fields. */
+function expandWhere(where: any): any {
+  if (Array.isArray(where)) return where.map(expandWhere);
+  if (!isPlainObject(where)) return where;
+  const expanded: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(where)) {
+    if (isCompoundUnique(key, value)) Object.assign(expanded, value);
+    else if (key === 'AND' || key === 'OR' || key === 'NOT') expanded[key] = expandWhere(value);
+    else expanded[key] = value;
+  }
+  return expanded;
+}
+
+function conflictFields(where: Record<string, unknown> | undefined): string[] {
+  const fields: string[] = [];
+  for (const [key, value] of Object.entries(where ?? {})) {
+    if (isCompoundUnique(key, value)) fields.push(...Object.keys(value));
+    else fields.push(key);
+  }
+  return fields;
+}
+
+function splitAtomic(data: Record<string, unknown>): {
+  plain: Record<string, unknown>;
+  atomic: Array<[string, number]>;
+} {
+  const plain: Record<string, unknown> = {};
+  const atomic: Array<[string, number]> = [];
+  for (const [key, value] of Object.entries(data)) {
+    if (isPlainObject(value) && ('increment' in value || 'decrement' in value)) {
+      const delta = 'increment' in value ? Number(value.increment) : -Number(value.decrement);
+      atomic.push([key, delta]);
+    } else {
+      plain[key] = value;
+    }
+  }
+  return { plain, atomic };
+}
+
+function isUniqueConflict(error: unknown): boolean {
+  return /unique|duplicate key/i.test(error instanceof Error ? error.message : String(error));
+}
+
+function rawValue(value: unknown): unknown {
+  if (value instanceof Date) return value.toISOString();
+  return value;
+}
+
+function runRaw(
+  handle: any,
+  kind: '$executeRaw' | '$queryRaw',
+  strings: TemplateStringsArray,
+  values: unknown[],
+) {
+  const statement = handle.raw.sql(strings, ...values.map(rawValue));
+  if (kind === '$executeRaw') {
+    return handle
+      .execute(statement.affectedCount().build())
+      .then((result: any) => result.affectedRows ?? result);
+  }
+  return handle.query(statement.returnsRow({ value: 'text' }).build());
+}
+
 /** Translates a Prisma 7-style `where` object into Prisma 8 predicate calls. */
 function translateWhere(collection: any, where: Record<string, unknown>): any {
-  if (!where || Object.values(where).every((value) => value === undefined)) return collection;
-  return collection.where((row: any) => combineConditions(conditionsFor(row, where)) ?? all());
+  const expanded = expandWhere(where);
+  if (!expanded || Object.values(expanded).every((value) => value === undefined)) return collection;
+  return collection.where((row: any) => combineConditions(conditionsFor(row, expanded)) ?? all());
 }
 
 function applyOrderBy(collection: any, orderBy: any): any {
@@ -507,11 +561,15 @@ function applyInclude(collection: any, include: any): any {
 
 function translateCreateData(data: any): any {
   const result: any = {};
-  for (const [key, value] of Object.entries(data)) {
+  for (const [key, value] of Object.entries(data ?? {})) {
     if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object') {
       result[key] = (rel: any) => rel.create(value);
-    } else if (value && typeof value === 'object' && 'create' in value) {
-      result[key] = (rel: any) => rel.create(value.create);
+    } else if (value && typeof value === 'object' && !Array.isArray(value) && 'create' in value) {
+      const nested = (value as { create: unknown }).create;
+      if (Array.isArray(nested) && nested.length === 0) continue;
+      result[key] = (rel: any) => rel.create(nested);
+    } else if (value && typeof value === 'object' && !Array.isArray(value) && 'connect' in value) {
+      result[key] = (rel: any) => rel.connect((value as { connect: unknown }).connect);
     } else {
       result[key] = value;
     }
@@ -523,30 +581,126 @@ function translateUpdateData(data: any): any {
   return translateCreateData(data);
 }
 
+async function attachCounts(collection: any, rows: any[], countSelect: any): Promise<void> {
+  const relations = Object.entries(countSelect?.select ?? {})
+    .filter(([, enabled]) => enabled)
+    .map(([relation]) => relation);
+  if (relations.length === 0) return;
+  for (const row of rows) {
+    if (!row || row.id == null) continue;
+    row._count = row._count ?? {};
+    for (const relation of relations) {
+      const counted = await collection
+        .where((record: any) => record.id.eq(row.id))
+        .include(relation, (rel: any) => rel.count())
+        .first();
+      row._count[relation] = Number(counted?.[relation] ?? 0);
+    }
+  }
+}
+
+async function readRows(collection: any, args: any, terminal: 'all' | 'first') {
+  let c: any = collection;
+  if (args.where) c = translateWhere(c, args.where);
+  if (args.select) c = applySelect(c, args.select);
+  if (args.orderBy) c = applyOrderBy(c, args.orderBy);
+  if (args.skip !== undefined) c = c.offset(args.skip);
+  if (args.take !== undefined) c = c.limit(args.take);
+  if (args.include) c = applyInclude(c, args.include);
+  const result = terminal === 'all' ? await c.all() : await c.first();
+  const rows = terminal === 'all' ? result : result ? [result] : [];
+  if (args.include?._count) await attachCounts(collection, rows, args.include._count);
+  return terminal === 'all' ? rows : (rows[0] ?? null);
+}
+
+async function readBack(collection: any, row: any, args: any) {
+  if (!row || row.id == null || (!args.include && !args.select)) return row;
+  return wrapModel(collection).findUnique({
+    where: { id: row.id },
+    include: args.include,
+    select: args.select,
+  });
+}
+
+function aggregateSpecs(
+  args: any,
+): Array<{ alias: string; bucket: string; field: string; op: string }> {
+  const specs: Array<{ alias: string; bucket: string; field: string; op: string }> = [];
+  if (args._count)
+    specs.push({ alias: 'count__all', bucket: '_count', field: '_all', op: 'count' });
+  for (const [bucket, op] of [
+    ['_sum', 'sum'],
+    ['_avg', 'avg'],
+    ['_min', 'min'],
+    ['_max', 'max'],
+  ] as const) {
+    for (const [field, enabled] of Object.entries(args[bucket] ?? {})) {
+      if (enabled) specs.push({ alias: `${op}__${field}`, bucket, field, op });
+    }
+  }
+  return specs;
+}
+
+function reshapeAggregate(row: any, specs: ReturnType<typeof aggregateSpecs>) {
+  const result: any = {};
+  for (const spec of specs) {
+    result[spec.bucket] ??= {};
+    result[spec.bucket][spec.field] = row?.[spec.alias] ?? 0;
+  }
+  return result;
+}
+
+async function runAggregate(collection: any, args: any) {
+  const specs = aggregateSpecs(args);
+  const row = await collection.aggregate((agg: any) => {
+    const spec: Record<string, unknown> = {};
+    for (const item of specs) {
+      spec[item.alias] = item.op === 'count' ? agg.count() : agg[item.op](item.field);
+    }
+    return spec;
+  });
+  return reshapeAggregate(row, specs);
+}
+
+async function writeWithAtomic(collection: any, where: any, data: any, many: boolean) {
+  const translated = translateUpdateData(data);
+  const { plain, atomic } = splitAtomic(translated);
+  if (atomic.length === 0) {
+    const c: any = where ? translateWhere(collection, where) : collection.where(all());
+    if (many) {
+      const count = await c.updateAndCount(plain);
+      return { count };
+    }
+    return c.updateFirst(plain);
+  }
+
+  const matches = await wrapModel(collection).findMany({ where });
+  if (matches.length === 0) return many ? { count: 0 } : null;
+  let count = 0;
+  let last: any = null;
+  for (const match of matches) {
+    const next = { ...plain };
+    for (const [field, delta] of atomic) next[field] = Number(match[field] ?? 0) + delta;
+    const identity = match.id != null ? { id: match.id } : { name: match.name };
+    // Keep the original predicate so a concurrent claim updates zero rows.
+    const claimWhere = where ? { AND: [where, identity] } : identity;
+    const targeted = translateWhere(collection, claimWhere);
+    if (many) {
+      count += Number(await targeted.updateAndCount(next));
+    } else {
+      last = await targeted.updateFirst(next);
+      count += last ? 1 : 0;
+    }
+  }
+  return many ? { count } : last;
+}
+
 /** Builds a Prisma 7-compatible model wrapper around an ORM collection. */
 function wrapModel(collection: any): any {
   return {
-    findMany: async (args: any = {}) => {
-      let c: any = collection;
-      if (args.where) c = translateWhere(c, args.where);
-      if (args.select) c = c.select(...Object.keys(args.select));
-      if (args.orderBy) c = applyOrderBy(c, args.orderBy);
-      if (args.skip !== undefined) c = c.offset(args.skip);
-      if (args.take !== undefined) c = c.limit(args.take);
-      if (args.include) c = applyInclude(c, args.include);
-      return c.all();
-    },
-    findUnique: async (args: any = {}) => {
-      let c: any = collection;
-      if (args.where) c = translateWhere(c, args.where);
-      return c.first();
-    },
-    findFirst: async (args: any = {}) => {
-      let c: any = collection;
-      if (args.where) c = translateWhere(c, args.where);
-      if (args.orderBy) c = applyOrderBy(c, args.orderBy);
-      return c.first();
-    },
+    findMany: async (args: any = {}) => readRows(collection, args, 'all'),
+    findUnique: async (args: any = {}) => readRows(collection, args, 'first'),
+    findFirst: async (args: any = {}) => readRows(collection, args, 'first'),
     findUniqueOrThrow: async (args: any = {}) => {
       const row = await wrapModel(collection).findUnique(args);
       if (!row) throw new Error('Record not found');
@@ -558,33 +712,26 @@ function wrapModel(collection: any): any {
       return row;
     },
     create: async (args: any = {}) => {
-      return collection.create(translateCreateData(args.data));
+      const created = await collection.create(translateCreateData(args.data));
+      return readBack(collection, created, args);
     },
     createMany: async (args: any = {}) => {
       const rows = await collection.createAll(args.data);
       return { count: Array.isArray(rows) ? rows.length : 0 };
     },
     update: async (args: any = {}) => {
-      let c: any = collection;
-      if (args.where) c = translateWhere(c, args.where);
-      return c.updateFirst(translateUpdateData(args.data));
+      const updated = await writeWithAtomic(collection, args.where, args.data, false);
+      return readBack(collection, updated, args);
     },
-    updateMany: async (args: any = {}) => {
-      let c: any = collection;
-      if (args.where) c = translateWhere(c, args.where);
-      else c = c.where(all());
-      const count = await c.updateAndCount(translateUpdateData(args.data));
-      return { count };
-    },
+    updateMany: async (args: any = {}) => writeWithAtomic(collection, args.where, args.data, true),
     delete: async (args: any = {}) => {
       let c: any = collection;
       if (args.where) c = translateWhere(c, args.where);
       else c = c.where(all());
       return c.deleteFirst();
     },
-    deleteMany: async () => {
-      let c: any = collection;
-      c = c.where(all());
+    deleteMany: async (args: any = {}) => {
+      const c = args.where ? translateWhere(collection, args.where) : collection.where(all());
       const count = await c.deleteAndCount();
       return { count };
     },
@@ -598,59 +745,55 @@ function wrapModel(collection: any): any {
       let c: any = collection;
       if (args.where) c = translateWhere(c, args.where);
       c = c.groupBy(args.by);
+      const specs = aggregateSpecs(args);
       const rows = await c.aggregate((agg: any) => {
-        const result: any = {};
-        if (args._count) result._count = { _all: agg.count() };
-        if (args._sum) {
-          result._sum = {};
-          for (const field of Object.keys(args._sum)) result._sum[field] = agg.sum(field);
+        const spec: Record<string, unknown> = {};
+        for (const item of specs) {
+          spec[item.alias] = item.op === 'count' ? agg.count() : agg[item.op](item.field);
         }
-        return result;
+        return spec;
       });
       return rows.map((row: any) => {
-        const result: any = {};
+        const result = reshapeAggregate(row, specs);
         for (const field of args.by) result[field] = row[field];
-        if (args._count) result._count = { _all: row._count?._all ?? 0 };
-        if (args._sum) result._sum = {};
-        if (args._sum) {
-          for (const field of Object.keys(args._sum)) {
-            result._sum![field] = row._sum?.[field] ?? 0;
-          }
-        }
         return result;
       });
     },
     aggregate: async (args: any = {}) => {
       let c: any = collection;
       if (args.where) c = translateWhere(c, args.where);
-      return c.aggregate((agg: any) => {
-        const result: any = {};
-        if (args._sum) {
-          result._sum = {};
-          for (const field of Object.keys(args._sum)) result._sum[field] = agg.sum(field);
-        }
-        if (args._avg) {
-          result._avg = {};
-          for (const field of Object.keys(args._avg)) result._avg[field] = agg.avg(field);
-        }
-        if (args._min) {
-          result._min = {};
-          for (const field of Object.keys(args._min)) result._min[field] = agg.min(field);
-        }
-        if (args._max) {
-          result._max = {};
-          for (const field of Object.keys(args._max)) result._max[field] = agg.max(field);
-        }
-        if (args._count) result._count = { _all: agg.count() };
-        return result;
-      });
+      return runAggregate(c, args);
     },
     upsert: async (args: any = {}) => {
-      return collection.upsert({
-        create: args.create,
-        update: args.update,
-        conflictOn: args.where ? Object.keys(args.where) : undefined,
-      });
+      const where = expandWhere(args.where ?? {});
+      const update = translateUpdateData(args.update ?? {});
+      const { plain, atomic } = splitAtomic(update);
+      if (atomic.length === 0) {
+        const written = await collection.upsert({
+          create: translateCreateData(args.create),
+          update: plain,
+          conflictOn: conflictFields(args.where),
+        });
+        return readBack(collection, written, args);
+      }
+
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const existing = await wrapModel(collection).findFirst({ where });
+        if (existing) {
+          const data = { ...plain };
+          for (const [field, delta] of atomic) data[field] = Number(existing[field] ?? 0) + delta;
+          const identity = existing.id != null ? { id: existing.id } : where;
+          const updated = await translateWhere(collection, identity).updateFirst(data);
+          return readBack(collection, updated, args);
+        }
+        try {
+          const created = await collection.create(translateCreateData(args.create));
+          return readBack(collection, created, args);
+        } catch (error) {
+          if (!isUniqueConflict(error) || attempt === 4) throw error;
+        }
+      }
+      throw new Error('Upsert failed after repeated unique conflicts');
     },
   };
 }

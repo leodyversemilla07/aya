@@ -8,16 +8,13 @@ describe('PostgreSQL compatibility', () => {
   it('keeps the generated schema and migrations aligned for conversation ownership', async () => {
     const schema = await readFile(resolve(dbRoot, 'prisma/schema.postgresql.prisma'), 'utf8');
     const migration = await readFile(
-      resolve(
-        dbRoot,
-        'prisma/migrations-postgresql/20261118000000_add_conversation_access_subject/migration.sql',
-      ),
+      resolve(dbRoot, 'prisma/migrations-postgresql/app/20261224T1216_init/migration.ts'),
       'utf8',
     );
 
     expect(schema).toContain('accessSubject String?');
     expect(schema).toContain('@@index([accessSubject])');
-    expect(migration).toContain('ALTER TABLE "Conversation" ADD COLUMN "accessSubject" TEXT');
+    expect(migration).toContain("col('accessSubject'");
     expect(migration).toContain('Conversation_accessSubject_idx');
   });
 
