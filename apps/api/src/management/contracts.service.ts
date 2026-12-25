@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { type Prisma, prisma } from '@workspace/db';
+import { decimalValue, type Prisma, prisma } from '@workspace/db';
 import type { z } from 'zod';
 import { type AuditActor, writeAudit } from '../audit/audit';
 import { addDays, startOfToday } from '../domain/staffing';
@@ -67,7 +67,7 @@ export class ContractsService {
             clientId: input.clientId,
             startDate: input.startDate,
             endDate: input.endDate,
-            billingRate: input.billingRate,
+            billingRate: await decimalValue(input.billingRate),
             status: input.status,
           },
           include: contractInclude,
@@ -113,7 +113,9 @@ export class ContractsService {
             ...(input.clientId !== undefined ? { clientId: input.clientId } : {}),
             ...(input.startDate !== undefined ? { startDate: input.startDate } : {}),
             ...(input.endDate !== undefined ? { endDate: input.endDate } : {}),
-            ...(input.billingRate !== undefined ? { billingRate: input.billingRate } : {}),
+            ...(input.billingRate !== undefined
+              ? { billingRate: await decimalValue(input.billingRate) }
+              : {}),
             ...(input.status !== undefined ? { status: input.status } : {}),
           },
           include: contractInclude,

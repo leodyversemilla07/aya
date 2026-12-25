@@ -1,4 +1,4 @@
-import { prisma } from '@workspace/db';
+import { decimalValue, prisma } from '@workspace/db';
 import { executeTool } from '../src/agent/tools';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -99,7 +99,7 @@ describe('staffing tools (e2e)', () => {
         clientId: alphaClientId,
         startDate: new Date(today.getTime() - 60 * DAY_MS),
         endDate: new Date(today.getTime() + 10 * DAY_MS),
-        billingRate: 9000,
+        billingRate: await decimalValue(9000),
         status: 'active',
       },
     });
@@ -191,7 +191,7 @@ describe('staffing tools (e2e)', () => {
           clientId: futureClient.id,
           startDate: new Date(today.getTime() + 5 * DAY_MS),
           endDate: new Date(today.getTime() + 10 * DAY_MS),
-          billingRate: 5000,
+          billingRate: await decimalValue(5000),
           status: 'active',
         },
       });

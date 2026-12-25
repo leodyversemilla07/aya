@@ -203,6 +203,7 @@ export const prisma = new Proxy(
   },
 ) as any;
 
+export { decimalValue } from './decimal.ts';
 export {
   type CaseInsensitiveContainsFilter,
   containsIgnoreCase,
@@ -240,86 +241,183 @@ for (const rootName of Object.keys(contractRoots)) {
 // Prisma 7 compatibility facade over the Prisma 8 ORM
 // ---------------------------------------------------------------------------
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date)
+  );
+}
+
+function combineConditions(parts: any[]): any {
+  const present = parts.filter((part) => part != null);
+  if (present.length === 0) return undefined;
+  if (present.length === 1) return present[0];
+  return and(...present);
+}
+
+function conditionsFor(row: any, where: Record<string, unknown> | undefined): any[] {
+  const parts: any[] = [];
+  for (const [key, value] of Object.entries(where ?? {})) {
+    if (value === undefined) continue;
+    const condition = conditionFor(row, key, value);
+    if (condition) parts.push(condition);
+  }
+  return parts;
+}
+
+function conditionFor(row: any, key: string, value: unknown): any {
+  if (key === 'AND') {
+    const items = Array.isArray(value) ? value : [value];
+    return combineConditions(items.map((item) => combineConditions(conditionsFor(row, item))));
+  }
+  if (key === 'OR') {
+    const items = Array.isArray(value) ? value : [value];
+    const branches = items.map((item) => combineConditions(conditionsFor(row, item)) ?? all());
+    return branches.length === 1 ? branches[0] : or(...branches);
+  }
+  if (key === 'NOT') {
+    const items = Array.isArray(value) ? value : [value];
+    const inner = combineConditions(
+      items.map((item) =>
+        isPlainObject(item) ? combineConditions(conditionsFor(row, item)) : undefined,
+      ),
+    );
+    return inner ? not(inner) : undefined;
+  }
+
+  let field: any;
+  try {
+    field = row[key];
+  } catch {
+    return undefined;
+  }
+  if (!field) return undefined;
+  if (typeof field.some === 'function' && typeof field.eq !== 'function') {
+    return relationCondition(field, value);
+  }
+  if (value === null) return typeof field.isNull === 'function' ? field.isNull() : undefined;
+  if (!isPlainObject(value)) return typeof field.eq === 'function' ? field.eq(value) : undefined;
+  return operatorCondition(field, value);
+}
+
+function relationMode(field: any, mode: 'some' | 'every' | 'none', nested: unknown): any {
+  if (nested === null) return mode === 'some' ? field.none() : field.some();
+  if (!isPlainObject(nested)) return field[mode]();
+  const defined = Object.values(nested).some((item) => item !== undefined);
+  if (!defined) return field[mode]();
+  return field[mode]((row: any) => combineConditions(conditionsFor(row, nested)) ?? all());
+}
+
+function relationCondition(field: any, value: unknown): any {
+  if (!isPlainObject(value)) return undefined;
+  const parts: any[] = [];
+  const shorthand: Record<string, unknown> = {};
+  for (const [key, nested] of Object.entries(value)) {
+    if (nested === undefined) continue;
+    if (key === 'some' || key === 'is') parts.push(relationMode(field, 'some', nested));
+    else if (key === 'every') parts.push(relationMode(field, 'every', nested));
+    else if (key === 'none' || key === 'isNot') parts.push(relationMode(field, 'none', nested));
+    else shorthand[key] = nested;
+  }
+  if (Object.keys(shorthand).length > 0) parts.push(relationMode(field, 'some', shorthand));
+  return combineConditions(parts);
+}
+
+function notCondition(field: any, value: unknown): any {
+  if (value === null) {
+    return typeof field.isNotNull === 'function' ? field.isNotNull() : not(field.isNull());
+  }
+  if (!isPlainObject(value)) return field.neq(value);
+  const inner = operatorCondition(field, value);
+  return inner ? not(inner) : undefined;
+}
+
+function operatorCondition(field: any, value: Record<string, unknown>): any {
+  const parts: any[] = [];
+  if ('equals' in value && value.equals !== undefined) {
+    parts.push(value.equals === null ? field.isNull() : field.eq(value.equals));
+  }
+  if ('not' in value && value.not !== undefined) parts.push(notCondition(field, value.not));
+  if (value.in !== undefined) parts.push(field.in(value.in));
+  if (value.notIn !== undefined) {
+    parts.push(
+      typeof field.notIn === 'function' ? field.notIn(value.notIn) : not(field.in(value.notIn)),
+    );
+  }
+  if (value.lt !== undefined) parts.push(field.lt(value.lt));
+  if (value.lte !== undefined) parts.push(field.lte(value.lte));
+  if (value.gt !== undefined) parts.push(field.gt(value.gt));
+  if (value.gte !== undefined) parts.push(field.gte(value.gte));
+  if (typeof value.contains === 'string') parts.push(field.like(`%${value.contains}%`));
+  if (typeof value.startsWith === 'string') parts.push(field.like(`${value.startsWith}%`));
+  if (typeof value.endsWith === 'string') parts.push(field.like(`%${value.endsWith}%`));
+  if (typeof value.pattern === 'string') {
+    parts.push(
+      isPostgres && typeof field.ilike === 'function'
+        ? field.ilike(value.pattern)
+        : field.like(value.pattern),
+    );
+  }
+  return combineConditions(parts);
+}
+
 /** Translates a Prisma 7-style `where` object into Prisma 8 predicate calls. */
 function translateWhere(collection: any, where: Record<string, unknown>): any {
+  if (!where || Object.values(where).every((value) => value === undefined)) return collection;
+  return collection.where((row: any) => combineConditions(conditionsFor(row, where)) ?? all());
+}
+
+function applyOrderBy(collection: any, orderBy: any): any {
+  if (orderBy == null) return collection;
+  if (Array.isArray(orderBy)) {
+    let c: any = collection;
+    for (const item of orderBy) {
+      c = applyOrderBy(c, item);
+    }
+    return c;
+  }
   let c: any = collection;
-  for (const [key, value] of Object.entries(where ?? {})) {
-    if (value === undefined || value === null) continue;
-    const field = (c as any)[key];
-    if (typeof field?.eq !== 'function') {
-      if (key === 'AND') {
-        const conds = Array.isArray(value) ? value : [value];
-        c = c.where((_r: any, { and }: any) => and(...conds.map((w: any) => translateWhere(c, w))));
-      } else if (key === 'OR') {
-        const conds = Array.isArray(value) ? value : [value];
-        c = c.where((_r: any, { or }: any) => or(...conds.map((w: any) => translateWhere(c, w))));
-      } else if (key === 'NOT') {
-        const conds = Array.isArray(value) ? value : [value];
-        c = c.where((_r: any, { not }: any) => not(...conds.map((w: any) => translateWhere(c, w))));
-      } else if (key === 'some' || key === 'every' || key === 'none') {
-        const relKey = Object.keys(where).find((k) => k !== key)!;
-        const rel = (c as any)[relKey];
-        c = c.where((_r: any) => rel[key](translateWhere(rel, value as Record<string, unknown>)));
-      }
-      continue;
-    }
-    if (typeof value === 'object' && !Array.isArray(value)) {
-      let pred: any = field;
-      for (const [op, opValue] of Object.entries(value)) {
-        if (op === 'gt') pred = pred.gt(opValue);
-        else if (op === 'gte') pred = pred.gte(opValue);
-        else if (op === 'lt') pred = pred.lt(opValue);
-        else if (op === 'lte') pred = pred.lte(opValue);
-        else if (op === 'in') pred = pred.in(opValue);
-        else if (op === 'notIn') pred = pred.notIn ? pred.notIn(opValue) : pred.in(opValue);
-        else if (op === 'not') pred = pred.neq(opValue);
-        else if (op === 'contains') pred = pred.like(`%${opValue}%`);
-      }
-      c = c.where((_r: any) => pred);
-    } else {
-      c = c.where((_r: any) => field.eq(value));
-    }
+  for (const [field, dir] of Object.entries(orderBy)) {
+    c = c.orderBy((row: any) => (dir === 'desc' ? row[field].desc() : row[field].asc()));
   }
   return c;
 }
 
-function applyOrderBy(collection: any, orderBy: any): any {
-  if (Array.isArray(orderBy)) {
-    let c: any = collection;
-    for (const item of orderBy) {
-      const entry = Object.entries(item)[0];
-      if (!entry) continue;
-      const [field, dir] = entry;
-      c = c.orderBy((_r: any) =>
-        dir === 'desc' ? (c as any)[field].desc() : (c as any)[field].asc(),
-      );
-    }
-    return c;
+function applySelect(collection: any, select: Record<string, unknown>): any {
+  const scalars = Object.entries(select)
+    .filter(([, value]) => value === true)
+    .map(([key]) => key);
+  const nested: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(select)) {
+    if (value && typeof value === 'object') nested[key] = value;
   }
-  const entry = Object.entries(orderBy)[0];
-  if (!entry) return collection;
-  const [field, dir] = entry;
-  return collection.orderBy((_r: any) =>
-    dir === 'desc' ? (collection as any)[field].desc() : (collection as any)[field].asc(),
-  );
+  let c: any = collection;
+  if (scalars.length > 0) c = c.select(...scalars);
+  if (Object.keys(nested).length > 0) c = applyInclude(c, nested);
+  return c;
+}
+
+function refineIncluded(rel: any, config: any): any {
+  let branch = rel;
+  if (config.where) branch = translateWhere(branch, config.where);
+  if (config.select && typeof config.select === 'object')
+    branch = applySelect(branch, config.select);
+  if (config.orderBy) branch = applyOrderBy(branch, config.orderBy);
+  if (config.skip !== undefined) branch = branch.offset(config.skip);
+  if (config.take !== undefined) branch = branch.limit(config.take);
+  if (config.include) branch = applyInclude(branch, config.include);
+  return branch;
 }
 
 function applyInclude(collection: any, include: any): any {
   let c: any = collection;
   for (const [relation, config] of Object.entries(include ?? {})) {
+    if (!config || relation === '_count') continue;
     if (config === true) {
-      c = c.include(relation, (rel: any) => rel);
-    } else if (config && typeof config === 'object' && '_count' in config) {
-      c = c.include(relation, (rel: any) => rel.count());
-    } else if (config && typeof config === 'object') {
-      const cfg = config as any;
-      let branch: any = (rel: any) => rel;
-      if (cfg.select) branch = (rel: any) => rel.select(...Object.keys(cfg.select));
-      if (cfg.orderBy) branch = applyOrderBy(branch, cfg.orderBy);
-      if (cfg.skip !== undefined) branch = (rel: any) => rel.offset(cfg.skip);
-      if (cfg.take !== undefined) branch = (rel: any) => rel.limit(cfg.take);
-      c = c.include(relation, branch);
+      c = c.include(relation);
+      continue;
     }
+    if (typeof config !== 'object') continue;
+    c = c.include(relation, (rel: any) => refineIncluded(rel, config));
   }
   return c;
 }

@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { prisma } from '@workspace/db';
+import { decimalValue, prisma } from '@workspace/db';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { queryStaffingAlerts } from '../src/alerts/alert-query';
@@ -68,7 +68,7 @@ describe('Background staffing alerts (e2e)', () => {
         clientId: client.id,
         startDate: addDays(today, -60),
         endDate: addDays(today, 10),
-        billingRate: 100,
+        billingRate: await decimalValue(100),
         status: 'active',
       },
     });

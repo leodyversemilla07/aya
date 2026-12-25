@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { prisma } from '@workspace/db';
 import dotenv from 'dotenv';
+import { decimalValue } from './decimal.ts';
 
 const envPath = [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../../.env')].find(
   existsSync,
@@ -328,11 +329,16 @@ async function seed() {
   ];
 
   for (const contract of contractData) {
-    const { developer: developerName, client: clientName, ...rest } = contract as any;
+    const { developer: developerName, client: clientName, billingRate, ...rest } = contract;
     const devId = developerIdByName.get(developerName);
     if (!devId) throw new Error(`Unknown developer in seed contract: ${developerName}`);
     await prisma.contract.create({
-      data: { ...rest, developerId: devId, clientId: clientId(clientName) },
+      data: {
+        ...rest,
+        billingRate: await decimalValue(billingRate),
+        developerId: devId,
+        clientId: clientId(clientName),
+      },
     });
   }
 
