@@ -1,5 +1,6 @@
 import { prismaAdapter } from '@prisma/orm-better-auth';
 import { prisma } from '@workspace/db';
+import { ormClient } from '@workspace/db/orm';
 import { getAuthEnv } from '@workspace/env';
 import { betterAuth } from 'better-auth';
 
@@ -16,7 +17,7 @@ const configuredAdminEmails = new Set(
 );
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma),
+  database: prismaAdapter(ormClient),
   baseURL,
   secret,
   emailAndPassword: {
