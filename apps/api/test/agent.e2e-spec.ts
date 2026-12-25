@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { prisma } from '@workspace/db';
+import { models } from '@workspace/db';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
@@ -22,15 +22,16 @@ describe('AgentController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
-    await prisma.chatUsage.deleteMany({ where: { subject: 'api-key' } });
+    await (await models()).ChatUsage.where({ subject: 'api-key' }).deleteAll();
   });
 
   afterAll(async () => {
     await app.close();
-    await prisma.chatUsage.deleteMany({ where: { subject: 'api-key' } });
-    await prisma.conversation.deleteMany({
-      where: { title: { in: ['Find React developers', 'Stream this answer'] } },
-    });
+    const db = await models();
+    await db.ChatUsage.where({ subject: 'api-key' }).deleteAll();
+    await db.Conversation.where((row: any) =>
+      row.title.in(['Find React developers', 'Stream this answer']),
+    ).deleteAll();
   });
 
   beforeEach(() => {
@@ -81,7 +82,7 @@ describe('AgentController (e2e)', () => {
       ]),
     );
 
-    await prisma.conversation.delete({ where: { id: response.body.conversationId } });
+    await (await models()).Conversation.where({ id: response.body.conversationId }).deleteFirst();
   });
 
   it('streams status, deltas, and a final answer over SSE', async () => {
@@ -133,7 +134,7 @@ describe('AgentController (e2e)', () => {
       ]),
     );
 
-    await prisma.conversation.delete({ where: { id: payload.conversationId } });
+    await (await models()).Conversation.where({ id: payload.conversationId }).deleteFirst();
   });
 
   it('rejects invalid streaming requests before opening the stream', async () => {
@@ -146,8 +147,9 @@ describe('AgentController (e2e)', () => {
 
   it('serializes concurrent turns on one conversation', async () => {
     const subject = `api-key:${createHash('sha256').update('test-api-key').digest('hex')}`;
-    const conversation = await prisma.conversation.create({
-      data: { title: 'Concurrent turns', accessSubject: subject },
+    const conversation = await (await models()).Conversation.create({
+      title: 'Concurrent turns',
+      accessSubject: subject,
     });
     llmChat.mockImplementation(async (messages: Array<{ role: string; content: string }>) => {
       await new Promise((resolve) => setTimeout(resolve, 25));
@@ -180,7 +182,7 @@ describe('AgentController (e2e)', () => {
         ]),
       );
     } finally {
-      await prisma.conversation.delete({ where: { id: conversation.id } });
+      await (await models()).Conversation.where({ id: conversation.id }).deleteFirst();
     }
   });
 });

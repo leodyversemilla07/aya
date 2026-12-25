@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { decimalValue, prisma } from '@workspace/db';
+import { all, decimalValue, models, rowCount } from '@workspace/db';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { queryStaffingAlerts } from '../src/alerts/alert-query';
@@ -51,36 +51,32 @@ describe('Background staffing alerts (e2e)', () => {
   it('deduplicates, updates, resolves, and reopens one durable alert', async () => {
     const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const today = atUtcMidnight();
-    const developer = await prisma.developer.create({
-      data: {
-        name: `Alert Developer ${suffix}`,
-        email: `alert-${suffix}@example.com`,
-        role: 'Backend Engineer',
-        seniority: 'senior',
-      },
+    const db = await models();
+    const developer = await db.Developer.create({
+      name: `Alert Developer ${suffix}`,
+      email: `alert-${suffix}@example.com`,
+      role: 'Backend Engineer',
+      seniority: 'senior',
     });
-    const client = await prisma.client.create({
-      data: { name: `Alert Client ${suffix}`, industry: 'technology' },
+    const client = await db.Client.create({
+      name: `Alert Client ${suffix}`,
+      industry: 'technology',
     });
-    const contract = await prisma.contract.create({
-      data: {
-        developerId: developer.id,
-        clientId: client.id,
-        startDate: addDays(today, -60),
-        endDate: addDays(today, 10),
-        billingRate: await decimalValue(100),
-        status: 'active',
-      },
+    const contract = await db.Contract.create({
+      developerId: developer.id,
+      clientId: client.id,
+      startDate: addDays(today, -60),
+      endDate: addDays(today, 10),
+      billingRate: await decimalValue(100),
+      status: 'active',
     });
     const fingerprint = `contract:${contract.id}`;
-    const user = await prisma.user.create({
-      data: {
-        id: `alert-test-${suffix}`,
-        name: 'Alert Test User',
-        email: `alert-user-${suffix}@example.com`,
-        emailVerified: true,
-        role: 'viewer',
-      },
+    const user = await db.User.create({
+      id: `alert-test-${suffix}`,
+      name: 'Alert Test User',
+      email: `alert-user-${suffix}@example.com`,
+      emailVerified: true,
+      role: 'viewer',
     });
 
     try {
@@ -92,17 +88,16 @@ describe('Background staffing alerts (e2e)', () => {
       });
 
       await scanner.scan();
-      const opened = await prisma.staffingAlert.findUnique({ where: { fingerprint } });
+      const opened = await db.StaffingAlert.whereUnique({ fingerprint }).first();
       expect(opened).toMatchObject({ status: 'open', severity: 'medium', entityId: contract.id });
-      expect(
-        await prisma.alertDelivery.count({
-          where: { alertId: opened!.id, event: 'opened' },
-        }),
-      ).toBe(1);
+      expect(await rowCount(db.AlertDelivery.where({ alertId: opened!.id, event: 'opened' }))).toBe(
+        1,
+      );
 
-      const notification = await prisma.notification.findFirst({
-        where: { alertId: opened!.id, event: 'opened' },
-      });
+      const notification = await db.Notification.where({
+        alertId: opened!.id,
+        event: 'opened',
+      }).first();
       expect(notification).toMatchObject({
         title: 'Staffing alert opened',
         severity: 'medium',
@@ -127,57 +122,39 @@ describe('Background staffing alerts (e2e)', () => {
       await expect(notifications.unreadCount(user.id)).resolves.toEqual({ unread: 0 });
 
       await scanner.scan();
-      expect(
-        await prisma.alertDelivery.count({
-          where: { alertId: opened!.id, event: 'opened' },
-        }),
-      ).toBe(1);
+      expect(await rowCount(db.AlertDelivery.where({ alertId: opened!.id, event: 'opened' }))).toBe(
+        1,
+      );
 
-      await prisma.contract.update({
-        where: { id: contract.id },
-        data: { endDate: addDays(today, 3) },
-      });
+      await db.Contract.where({ id: contract.id }).updateFirst({ endDate: addDays(today, 3) });
       await scanner.scan();
-      const escalated = await prisma.staffingAlert.findUnique({ where: { fingerprint } });
+      const escalated = await db.StaffingAlert.whereUnique({ fingerprint }).first();
       expect(escalated).toMatchObject({ status: 'open', severity: 'high' });
       expect(
-        await prisma.alertDelivery.count({
-          where: { alertId: opened!.id, event: 'updated' },
-        }),
+        await rowCount(db.AlertDelivery.where({ alertId: opened!.id, event: 'updated' })),
       ).toBe(1);
 
-      await prisma.contract.update({
-        where: { id: contract.id },
-        data: { endDate: addDays(today, 40) },
-      });
+      await db.Contract.where({ id: contract.id }).updateFirst({ endDate: addDays(today, 40) });
       await scanner.scan();
-      const resolved = await prisma.staffingAlert.findUnique({ where: { fingerprint } });
+      const resolved = await db.StaffingAlert.whereUnique({ fingerprint }).first();
       expect(resolved).toMatchObject({ status: 'resolved' });
       expect(resolved?.resolvedAt).toBeInstanceOf(Date);
       expect(
-        await prisma.alertDelivery.count({
-          where: { alertId: opened!.id, event: 'resolved' },
-        }),
+        await rowCount(db.AlertDelivery.where({ alertId: opened!.id, event: 'resolved' })),
       ).toBe(1);
 
-      await prisma.contract.update({
-        where: { id: contract.id },
-        data: { endDate: addDays(today, 10) },
-      });
+      await db.Contract.where({ id: contract.id }).updateFirst({ endDate: addDays(today, 10) });
       await scanner.scan();
-      const reopened = await prisma.staffingAlert.findUnique({ where: { fingerprint } });
+      const reopened = await db.StaffingAlert.whereUnique({ fingerprint }).first();
       expect(reopened).toMatchObject({ status: 'open', severity: 'medium', resolvedAt: null });
       expect(
-        await prisma.alertDelivery.count({
-          where: { alertId: opened!.id, event: 'reopened' },
-        }),
+        await rowCount(db.AlertDelivery.where({ alertId: opened!.id, event: 'reopened' })),
       ).toBe(1);
-      expect(await prisma.alertDelivery.count({ where: { alertId: opened!.id } })).toBe(4);
+      expect(await rowCount(db.AlertDelivery.where({ alertId: opened!.id }))).toBe(4);
 
-      const deliveries = await prisma.alertDelivery.findMany({
-        where: { alertId: opened!.id },
-        orderBy: { createdAt: 'asc' },
-      });
+      const deliveries = await db.AlertDelivery.where({ alertId: opened!.id })
+        .orderBy((row: any) => row.createdAt.asc())
+        .all();
       const snapshotFor = (event: string) =>
         JSON.parse(deliveries.find((delivery) => delivery.event === event)?.snapshot ?? '{}');
       expect(snapshotFor('opened')).toMatchObject({ status: 'open', severity: 'medium' });
@@ -185,11 +162,11 @@ describe('Background staffing alerts (e2e)', () => {
       expect(snapshotFor('resolved')).toMatchObject({ status: 'resolved', severity: 'high' });
       expect(snapshotFor('reopened')).toMatchObject({ status: 'open', severity: 'medium' });
     } finally {
-      await prisma.staffingAlert.deleteMany({ where: { fingerprint } });
-      await prisma.user.delete({ where: { id: user.id } });
-      await prisma.contract.delete({ where: { id: contract.id } });
-      await prisma.developer.delete({ where: { id: developer.id } });
-      await prisma.client.delete({ where: { id: client.id } });
+      await db.StaffingAlert.where({ fingerprint }).deleteAll();
+      await db.User.where({ id: user.id }).deleteFirst();
+      await db.Contract.where({ id: contract.id }).deleteFirst();
+      await db.Developer.where({ id: developer.id }).deleteFirst();
+      await db.Client.where({ id: client.id }).deleteFirst();
     }
   });
 
@@ -201,47 +178,44 @@ describe('Background staffing alerts (e2e)', () => {
     process.env.ALERT_WEBHOOK_URL = url;
     process.env.ALERT_WEBHOOK_SECRET = secret;
 
-    await prisma.alertDelivery.deleteMany();
-    await prisma.staffingAlert.deleteMany();
+    await (await models()).AlertDelivery.where(all()).deleteAll();
+    await (await models()).StaffingAlert.where(all()).deleteAll();
 
-    const alert = await prisma.staffingAlert.create({
-      data: {
-        fingerprint: 'test:webhook',
-        type: 'contract',
-        severity: 'high',
-        status: 'open',
-        entityType: 'contract',
-        entityId: 'contract-test',
-        message: 'Contract expires soon',
-        data: JSON.stringify({ daysLeft: 3 }),
-        firstSeenAt: new Date(),
-        lastSeenAt: new Date(),
-        lastEventAt: new Date(),
-      },
+    const db = await models();
+    const alert = await db.StaffingAlert.create({
+      fingerprint: 'test:webhook',
+      type: 'contract',
+      severity: 'high',
+      status: 'open',
+      entityType: 'contract',
+      entityId: 'contract-test',
+      message: 'Contract expires soon',
+      data: JSON.stringify({ daysLeft: 3 }),
+      firstSeenAt: new Date(),
+      lastSeenAt: new Date(),
+      lastEventAt: new Date(),
     });
-    const delivery = await prisma.alertDelivery.create({
-      data: {
-        alertId: alert.id,
-        event: 'opened',
-        snapshot: JSON.stringify({
-          id: alert.id,
-          fingerprint: alert.fingerprint,
-          type: alert.type,
-          severity: alert.severity,
-          status: alert.status,
-          entityType: alert.entityType,
-          entityId: alert.entityId,
-          message: alert.message,
-          data: { daysLeft: 3 },
-          firstSeenAt: alert.firstSeenAt.toISOString(),
-          lastSeenAt: alert.lastSeenAt.toISOString(),
-          resolvedAt: null,
-          lastEventAt: alert.lastEventAt?.toISOString() ?? null,
-        }),
-        status: 'pending',
-        destination: null,
-        nextAttemptAt: new Date(Date.now() - 1_000),
-      },
+    const delivery = await db.AlertDelivery.create({
+      alertId: alert.id,
+      event: 'opened',
+      snapshot: JSON.stringify({
+        id: alert.id,
+        fingerprint: alert.fingerprint,
+        type: alert.type,
+        severity: alert.severity,
+        status: alert.status,
+        entityType: alert.entityType,
+        entityId: alert.entityId,
+        message: alert.message,
+        data: { daysLeft: 3 },
+        firstSeenAt: alert.firstSeenAt.toISOString(),
+        lastSeenAt: alert.lastSeenAt.toISOString(),
+        resolvedAt: null,
+        lastEventAt: alert.lastEventAt?.toISOString() ?? null,
+      }),
+      status: 'pending',
+      destination: null,
+      nextAttemptAt: new Date(Date.now() - 1_000),
     });
 
     const fetchMock = jest
@@ -262,12 +236,14 @@ describe('Background staffing alerts (e2e)', () => {
       // claim committed (a timing race), so only the safety invariant is asserted.
       expect(skippedResult).toMatchObject({ claimed: 0, delivered: 0, failed: 0 });
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      const failed = await prisma.alertDelivery.findUnique({ where: { id: delivery.id } });
+      const failed = await (await models()).AlertDelivery.whereUnique({ id: delivery.id }).first();
       expect(failed).toMatchObject({ status: 'failed', attemptCount: 1, responseStatus: 500 });
 
       const second = await deliveries.processPending(10, new Date(Date.now() + 6_000));
       expect(second).toMatchObject({ claimed: 1, delivered: 1, failed: 0 });
-      const succeeded = await prisma.alertDelivery.findUnique({ where: { id: delivery.id } });
+      const succeeded = await (await models()).AlertDelivery.whereUnique({
+        id: delivery.id,
+      }).first();
       expect(succeeded).toMatchObject({
         status: 'succeeded',
         attemptCount: 2,
@@ -296,14 +272,13 @@ describe('Background staffing alerts (e2e)', () => {
       else process.env.ALERT_WEBHOOK_URL = previousUrl;
       if (previousSecret === undefined) Reflect.deleteProperty(process.env, 'ALERT_WEBHOOK_SECRET');
       else process.env.ALERT_WEBHOOK_SECRET = previousSecret;
-      await prisma.alertDelivery.deleteMany();
-      await prisma.staffingAlert.deleteMany();
+      await (await models()).AlertDelivery.where(all()).deleteAll();
+      await (await models()).StaffingAlert.where(all()).deleteAll();
     }
   });
 
   it('uses a database lease so only one worker can run an iteration', async () => {
-    await prisma.workerLease.upsert({
-      where: { name: 'staffing-alerts' },
+    await (await models()).WorkerLease.upsert({
       create: {
         name: 'staffing-alerts',
         ownerId: 'another-worker',
@@ -315,18 +290,19 @@ describe('Background staffing alerts (e2e)', () => {
         expiresAt: new Date(Date.now() + 60_000),
         runCount: 0,
       },
+      conflictOn: ['name'],
     });
 
     try {
       await expect(worker.runOnce()).resolves.toEqual({ acquired: false });
     } finally {
-      await prisma.workerLease.deleteMany({ where: { name: 'staffing-alerts' } });
+      await (await models()).WorkerLease.where({ name: 'staffing-alerts' }).deleteAll();
     }
 
     await expect(worker.runOnce()).resolves.toMatchObject({ acquired: true });
-    const completedLease = await prisma.workerLease.findUnique({
-      where: { name: 'staffing-alerts' },
-    });
+    const completedLease = await (await models()).WorkerLease.whereUnique({
+      name: 'staffing-alerts',
+    }).first();
     expect(completedLease).toMatchObject({ runCount: 1, ownerId: null });
     expect(completedLease?.lastRunAt).toBeInstanceOf(Date);
     expect(completedLease?.lastSuccessAt).toBeInstanceOf(Date);

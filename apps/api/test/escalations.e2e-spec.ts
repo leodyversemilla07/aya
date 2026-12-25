@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { prisma } from '@workspace/db';
+import { all, closeDatabase, models } from '@workspace/db';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { EscalationService } from '../src/alerts/escalation.service';
@@ -32,16 +32,16 @@ describe('Escalation policies and channels (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
-    await prisma.$disconnect();
+    await closeDatabase();
   });
 
   beforeEach(async () => {
-    await prisma.escalation.deleteMany();
-    await prisma.escalationPolicy.deleteMany();
-    await prisma.escalationChannel.deleteMany();
-    await prisma.alertDelivery.deleteMany();
-    await prisma.notification.deleteMany();
-    await prisma.staffingAlert.deleteMany();
+    await (await models()).Escalation.where(all()).deleteAll();
+    await (await models()).EscalationPolicy.where(all()).deleteAll();
+    await (await models()).EscalationChannel.where(all()).deleteAll();
+    await (await models()).AlertDelivery.where(all()).deleteAll();
+    await (await models()).Notification.where(all()).deleteAll();
+    await (await models()).StaffingAlert.where(all()).deleteAll();
   });
 
   describe('channels and policies API', () => {
@@ -177,20 +177,18 @@ describe('Escalation policies and channels (e2e)', () => {
   describe('escalation worker flow', () => {
     async function seedAlert(secondsOpen: number) {
       const now = Date.now();
-      return prisma.staffingAlert.create({
-        data: {
-          fingerprint: `test:escalation:${secondsOpen}`,
-          type: 'contract',
-          severity: 'high',
-          status: 'open',
-          entityType: 'contract',
-          entityId: `contract-${secondsOpen}`,
-          message: 'Contract expires soon',
-          data: JSON.stringify({ daysLeft: 3 }),
-          firstSeenAt: new Date(now - 3_600_000),
-          lastSeenAt: new Date(now),
-          lastEventAt: new Date(now - secondsOpen * 1_000),
-        },
+      return (await models()).StaffingAlert.create({
+        fingerprint: `test:escalation:${secondsOpen}`,
+        type: 'contract',
+        severity: 'high',
+        status: 'open',
+        entityType: 'contract',
+        entityId: `contract-${secondsOpen}`,
+        message: 'Contract expires soon',
+        data: JSON.stringify({ daysLeft: 3 }),
+        firstSeenAt: new Date(now - 3_600_000),
+        lastSeenAt: new Date(now),
+        lastEventAt: new Date(now - secondsOpen * 1_000),
       });
     }
 
@@ -231,9 +229,11 @@ describe('Escalation policies and channels (e2e)', () => {
         const summary = await escalations.escalate(new Date());
         expect(summary).toMatchObject({ policies: 1, candidates: 1, escalated: 1, repeated: 0 });
 
-        const delivery = await prisma.alertDelivery.findFirstOrThrow({
-          where: { alertId: alert.id, event: 'escalated' },
-        });
+        const delivery = await (await models()).AlertDelivery.where({
+          alertId: alert.id,
+          event: 'escalated',
+        }).first();
+        if (!delivery) throw new Error('Expected an escalated delivery');
         expect(delivery.destination).toBe('https://ops.example.test/escalate');
         expect(delivery.secret).toBe('channel-signing-secret-1');
 
@@ -254,17 +254,18 @@ describe('Escalation policies and channels (e2e)', () => {
         expect(received).toHaveLength(1);
 
         // In-app notification is created for the escalation.
-        const notification = await prisma.notification.findFirst({
-          where: { alertId: alert.id, event: 'escalated' },
-        });
+        const notification = await (await models()).Notification.where({
+          alertId: alert.id,
+          event: 'escalated',
+        }).first();
         expect(notification).not.toBeNull();
         expect(notification?.title).toContain('after-60m');
       } finally {
         fetchMock.mockRestore();
-        await prisma.escalation.deleteMany();
-        await prisma.escalationPolicy.deleteMany();
-        await prisma.escalationChannel.deleteMany();
-        await prisma.staffingAlert.deleteMany();
+        await (await models()).Escalation.where(all()).deleteAll();
+        await (await models()).EscalationPolicy.where(all()).deleteAll();
+        await (await models()).EscalationChannel.where(all()).deleteAll();
+        await (await models()).StaffingAlert.where(all()).deleteAll();
       }
     });
 
@@ -273,51 +274,47 @@ describe('Escalation policies and channels (e2e)', () => {
         .spyOn(global, 'fetch')
         .mockResolvedValue(new Response(null, { status: 204 }));
       try {
-        const channel = await prisma.escalationChannel.create({
-          data: { name: 'all', webhookUrl: 'https://ops.example.test/all' },
+        const db = await models();
+        const channel = await db.EscalationChannel.create({
+          name: 'all',
+          webhookUrl: 'https://ops.example.test/all',
         });
-        const policy = await prisma.escalationPolicy.create({
-          data: {
-            name: 'high-contracts',
-            alertType: 'contract',
-            minSeverity: 'high',
-            escalateAfterMinutes: 60,
-            repeatMinutes: 30,
-            enabled: true,
-            targets: { create: { channelId: channel.id } },
-          },
+        const policy = await db.EscalationPolicy.create({
+          name: 'high-contracts',
+          alertType: 'contract',
+          minSeverity: 'high',
+          escalateAfterMinutes: 60,
+          repeatMinutes: 30,
+          enabled: true,
+          targets: (rows: any) => rows.create({ channelId: channel.id }),
         });
 
         const staleHighContract = await seedAlert(120 * 60); // matches
-        const staleMediumContract = await prisma.staffingAlert.create({
-          data: {
-            fingerprint: 'test:escalation:medium',
-            type: 'contract',
-            severity: 'medium',
-            status: 'open',
-            entityType: 'contract',
-            entityId: 'contract-medium',
-            message: 'Contract expires soon',
-            data: '{}',
-            firstSeenAt: new Date(Date.now() - 3_600_000),
-            lastSeenAt: new Date(),
-            lastEventAt: new Date(Date.now() - 120 * 60_000),
-          },
+        const staleMediumContract = await db.StaffingAlert.create({
+          fingerprint: 'test:escalation:medium',
+          type: 'contract',
+          severity: 'medium',
+          status: 'open',
+          entityType: 'contract',
+          entityId: 'contract-medium',
+          message: 'Contract expires soon',
+          data: '{}',
+          firstSeenAt: new Date(Date.now() - 3_600_000),
+          lastSeenAt: new Date(),
+          lastEventAt: new Date(Date.now() - 120 * 60_000),
         });
-        const staleHighBench = await prisma.staffingAlert.create({
-          data: {
-            fingerprint: 'test:escalation:bench',
-            type: 'bench',
-            severity: 'high',
-            status: 'open',
-            entityType: 'developer',
-            entityId: 'developer-1',
-            message: 'Bench time high',
-            data: '{}',
-            firstSeenAt: new Date(Date.now() - 3_600_000),
-            lastSeenAt: new Date(),
-            lastEventAt: new Date(Date.now() - 120 * 60_000),
-          },
+        const staleHighBench = await db.StaffingAlert.create({
+          fingerprint: 'test:escalation:bench',
+          type: 'bench',
+          severity: 'high',
+          status: 'open',
+          entityType: 'developer',
+          entityId: 'developer-1',
+          message: 'Bench time high',
+          data: '{}',
+          firstSeenAt: new Date(Date.now() - 3_600_000),
+          lastSeenAt: new Date(),
+          lastEventAt: new Date(Date.now() - 120 * 60_000),
         });
         const freshHighContract = await seedAlert(10 * 60); // only quiet 10 minutes
 
@@ -333,9 +330,9 @@ describe('Escalation policies and channels (e2e)', () => {
         const third = await escalations.escalate(new Date(Date.now() + 31 * 60_000));
         expect(third.repeated).toBe(1);
 
-        const escalationRows = await prisma.escalation.findMany({
-          where: { policyId: policy.id },
-        });
+        const escalationRows = await (await models()).Escalation.where({
+          policyId: policy.id,
+        }).all();
         expect(escalationRows).toHaveLength(1);
         expect(escalationRows[0].alertId).toBe(staleHighContract.id);
         expect(staleMediumContract).toBeDefined();
@@ -343,10 +340,10 @@ describe('Escalation policies and channels (e2e)', () => {
         expect(freshHighContract).toBeDefined();
       } finally {
         fetchMock.mockRestore();
-        await prisma.escalation.deleteMany();
-        await prisma.escalationPolicy.deleteMany();
-        await prisma.escalationChannel.deleteMany();
-        await prisma.staffingAlert.deleteMany();
+        await (await models()).Escalation.where(all()).deleteAll();
+        await (await models()).EscalationPolicy.where(all()).deleteAll();
+        await (await models()).EscalationChannel.where(all()).deleteAll();
+        await (await models()).StaffingAlert.where(all()).deleteAll();
       }
     });
 
@@ -367,8 +364,9 @@ describe('Escalation policies and channels (e2e)', () => {
         const alert = await seedAlert(90 * 60);
         // Lifecycle deliveries created without a global webhook have no
         // destination and must not crowd channel deliveries out of the batch.
-        await prisma.alertDelivery.createMany({
-          data: Array.from({ length: 30 }, (_, index) => ({
+        const db = await models();
+        await db.AlertDelivery.createAll(
+          Array.from({ length: 30 }, (_, index) => ({
             alertId: alert.id,
             event: 'opened',
             snapshot: '{}',
@@ -377,17 +375,16 @@ describe('Escalation policies and channels (e2e)', () => {
             nextAttemptAt: new Date(0),
             createdAt: new Date(Date.now() - 60_000 - index * 1_000),
           })),
-        });
+        );
         // Unsigned channel: no secret configured.
-        const channel = await prisma.escalationChannel.create({
-          data: { name: 'unsigned', webhookUrl: 'https://ops.example.test/unsigned' },
+        const channel = await db.EscalationChannel.create({
+          name: 'unsigned',
+          webhookUrl: 'https://ops.example.test/unsigned',
         });
-        await prisma.escalationPolicy.create({
-          data: {
-            name: 'no-global',
-            escalateAfterMinutes: 60,
-            targets: { create: { channelId: channel.id } },
-          },
+        await db.EscalationPolicy.create({
+          name: 'no-global',
+          escalateAfterMinutes: 60,
+          targets: (rows: any) => rows.create({ channelId: channel.id }),
         });
 
         await escalations.escalate(new Date());
@@ -395,17 +392,17 @@ describe('Escalation policies and channels (e2e)', () => {
         expect(sent).toMatchObject({ claimed: 1, delivered: 1 });
         expect(received).toEqual(['unsigned']);
 
-        await prisma.staffingAlert.delete({ where: { id: alert.id } });
+        await (await models()).StaffingAlert.where({ id: alert.id }).deleteFirst();
       } finally {
         fetchMock.mockRestore();
         if (previousUrl !== undefined) process.env.ALERT_WEBHOOK_URL = previousUrl;
         else Reflect.deleteProperty(process.env, 'ALERT_WEBHOOK_URL');
         if (previousSecret !== undefined) process.env.ALERT_WEBHOOK_SECRET = previousSecret;
         else Reflect.deleteProperty(process.env, 'ALERT_WEBHOOK_SECRET');
-        await prisma.escalation.deleteMany();
-        await prisma.escalationPolicy.deleteMany();
-        await prisma.escalationChannel.deleteMany();
-        await prisma.staffingAlert.deleteMany();
+        await (await models()).Escalation.where(all()).deleteAll();
+        await (await models()).EscalationPolicy.where(all()).deleteAll();
+        await (await models()).EscalationChannel.where(all()).deleteAll();
+        await (await models()).StaffingAlert.where(all()).deleteAll();
       }
     });
   });

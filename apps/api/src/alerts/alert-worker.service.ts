@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { Inject, Injectable } from '@nestjs/common';
-import { prisma } from '@workspace/db';
+import { executeRaw, models, or } from '@workspace/db';
 import { getServerEnv } from '@workspace/env';
 import { AlertScannerService, type AlertScanSummary } from './alert-scanner.service';
 import { type EscalationRunSummary, EscalationService } from './escalation.service';
@@ -65,16 +65,13 @@ export class AlertWorkerService {
 
   private async acquireLease(now: Date): Promise<boolean> {
     const expiresAt = new Date(now.getTime() + getServerEnv().ALERT_LEASE_SECONDS * 1_000);
-    const renewed = await prisma.workerLease.updateMany({
-      where: {
-        name: LEASE_NAME,
-        OR: [{ expiresAt: { lte: now } }, { ownerId: this.ownerId }],
-      },
-      data: { ownerId: this.ownerId, expiresAt, updatedAt: now },
-    });
-    if (renewed.count === 1) return true;
+    const db = await models();
+    const renewed = await db.WorkerLease.where({ name: LEASE_NAME })
+      .where((row: any) => or(row.expiresAt.lte(now), row.ownerId.eq(this.ownerId)))
+      .updateAndCount({ ownerId: this.ownerId, expiresAt, updatedAt: now });
+    if (renewed === 1) return true;
 
-    const inserted = await prisma.$executeRaw`
+    const inserted = await executeRaw`
       INSERT INTO "WorkerLease"
         ("name", "ownerId", "expiresAt", "runCount", "createdAt", "updatedAt")
       VALUES (${LEASE_NAME}, ${this.ownerId}, ${expiresAt}, 0, ${now}, ${now})
@@ -89,12 +86,14 @@ export class AlertWorkerService {
     scanDurationMs: number | undefined,
     error: unknown,
   ): Promise<void> {
-    await prisma.workerLease.updateMany({
-      where: { name: LEASE_NAME, ownerId: this.ownerId },
-      data: {
+    const db = await models();
+    await db.WorkerLease.where({ name: LEASE_NAME, ownerId: this.ownerId }).updateAndCount(
+      (row: any, tools: any) => ({
         ownerId: null,
         expiresAt: completedAt,
-        runCount: { increment: 1 },
+        runCount: tools.fns.raw`${row.runCount} + ${1}`.returns({
+          codecId: row.runCount.returnType.codecId,
+        }),
         lastRunAt: completedAt,
         lastDurationMs: Math.max(0, durationMs),
         ...(scanDurationMs === undefined
@@ -104,7 +103,7 @@ export class AlertWorkerService {
         lastError: error
           ? (error instanceof Error ? error.message : String(error)).slice(0, 1_000)
           : null,
-      },
-    });
+      }),
+    );
   }
 }

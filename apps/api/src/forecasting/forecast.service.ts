@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { prisma } from '@workspace/db';
+import { models } from '@workspace/db';
 import { addDays, startOfToday } from '../domain/staffing';
 import {
   buildForecast,
@@ -23,24 +23,22 @@ export class ForecastService {
       Math.max(1, Math.floor(options.weeks ?? DEFAULT_HORIZON_WEEKS)),
     );
     const horizonEnd = addDays(today, weeks * 7);
+    const db = await models();
 
     const [developers, contracts] = await Promise.all([
-      prisma.developer.findMany({
-        include: {
-          skills: { orderBy: { name: 'asc' } },
-          assignments: { include: { client: true } },
-          performance: { orderBy: { createdAt: 'desc' }, take: 1 },
-        },
-      }),
-      prisma.contract.findMany({
-        where: {
-          status: { in: ['active', 'renewing'] },
-          startDate: { lte: today },
-          endDate: { gte: today, lte: horizonEnd },
-        },
-        include: { client: true },
-        orderBy: { endDate: 'asc' },
-      }),
+      db.Developer.include('skills', (skills) => skills.orderBy((row) => row.name.asc()))
+        .include('assignments', (assignments) => assignments.include('client'))
+        .include('performance', (performance) =>
+          performance.orderBy((row) => row.createdAt.desc()).limit(1),
+        )
+        .all(),
+      db.Contract.where((row) => row.status.in(['active', 'renewing']))
+        .where((row) => row.startDate.lte(today))
+        .where((row) => row.endDate.gte(today))
+        .where((row) => row.endDate.lte(horizonEnd))
+        .include('client')
+        .orderBy((row) => row.endDate.asc())
+        .all(),
     ]);
 
     return buildForecast({

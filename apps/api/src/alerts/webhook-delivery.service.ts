@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { prisma } from '@workspace/db';
+import { and, models, or, rowCount } from '@workspace/db';
 import { getServerEnv } from '@workspace/env';
 import type { AlertEventSnapshot } from './alert-scanner.service';
 
@@ -33,70 +33,64 @@ export class WebhookDeliveryService {
     const globalConfigured = Boolean(env.ALERT_WEBHOOK_URL && env.ALERT_WEBHOOK_SECRET);
     if (
       !globalConfigured &&
-      (await prisma.alertDelivery.count({ where: { destination: { not: null } } })) === 0
+      (await rowCount(
+        (await models()).AlertDelivery.where((row: any) => row.destination.isNotNull()),
+      )) === 0
     ) {
       return summary;
     }
 
     const staleBefore = new Date(now.getTime() - env.ALERT_WEBHOOK_TIMEOUT_MS * 2);
-    const candidates = await prisma.alertDelivery.findMany({
-      where: {
-        attemptCount: { lt: env.ALERT_WEBHOOK_MAX_ATTEMPTS },
-        ...(globalConfigured ? {} : { destination: { not: null } }),
-        OR: [
-          {
-            status: { in: ['pending', 'failed'] },
-            nextAttemptAt: { lte: now },
-          },
-          {
-            status: 'processing',
-            updatedAt: { lte: staleBefore },
-          },
-        ],
-      },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      take: Math.max(1, Math.min(limit, 100)),
-    });
+    const db = await models();
+    let candidates = db.AlertDelivery.where((row: any) =>
+      row.attemptCount.lt(env.ALERT_WEBHOOK_MAX_ATTEMPTS),
+    );
+    if (!globalConfigured) candidates = candidates.where((row: any) => row.destination.isNotNull());
+    const due = await candidates
+      .where((row: any) =>
+        or(
+          and(row.status.in(['pending', 'failed']), row.nextAttemptAt.lte(now)),
+          and(row.status.eq('processing'), row.updatedAt.lte(staleBefore)),
+        ),
+      )
+      .orderBy((row: any) => row.createdAt.asc())
+      .orderBy((row: any) => row.id.asc())
+      .limit(Math.max(1, Math.min(limit, 100)))
+      .all();
 
-    for (const candidate of candidates) {
+    for (const candidate of due) {
       const destination = candidate.destination ?? env.ALERT_WEBHOOK_URL;
       if (!destination) {
         summary.skipped++;
         continue;
       }
-      const claimed = await prisma.alertDelivery.updateMany({
-        where: {
-          id: candidate.id,
-          attemptCount: { lt: env.ALERT_WEBHOOK_MAX_ATTEMPTS },
-          OR: [
-            {
-              status: { in: ['pending', 'failed'] },
-              nextAttemptAt: { lte: now },
-            },
-            {
-              status: 'processing',
-              updatedAt: { lte: staleBefore },
-            },
-          ],
-        },
-        data: {
+      const db = await models();
+      const claimed = await db.AlertDelivery.where({ id: candidate.id })
+        .where((row: any) => row.attemptCount.lt(env.ALERT_WEBHOOK_MAX_ATTEMPTS))
+        .where((row: any) =>
+          or(
+            and(row.status.in(['pending', 'failed']), row.nextAttemptAt.lte(now)),
+            and(row.status.eq('processing'), row.updatedAt.lte(staleBefore)),
+          ),
+        )
+        .updateAndCount((row: any, tools: any) => ({
           status: 'processing',
           destination,
-          attemptCount: { increment: 1 },
+          attemptCount: tools.fns.raw`${row.attemptCount} + ${1}`.returns({
+            codecId: row.attemptCount.returnType.codecId,
+          }),
           updatedAt: now,
-        },
-      });
+        }));
 
-      if (claimed.count !== 1) {
+      if (claimed !== 1) {
         summary.skipped++;
         continue;
       }
 
       summary.claimed++;
-      const delivery = await prisma.alertDelivery.findUnique({
-        where: { id: candidate.id },
-        include: { alert: true },
-      });
+      const delivery = await db.AlertDelivery.whereUnique({ id: candidate.id })
+        .include('alert')
+        .first();
       if (!delivery) {
         summary.skipped++;
         continue;
@@ -135,26 +129,20 @@ export class WebhookDeliveryService {
           throw new Error(`Webhook responded with HTTP ${response.status}`);
         }
 
-        await prisma.alertDelivery.update({
-          where: { id: delivery.id },
-          data: {
-            status: 'succeeded',
-            responseStatus: response.status,
-            deliveredAt: new Date(),
-            lastError: null,
-          },
+        await db.AlertDelivery.where({ id: delivery.id }).updateFirst({
+          status: 'succeeded',
+          responseStatus: response.status,
+          deliveredAt: new Date(),
+          lastError: null,
         });
         summary.delivered++;
       } catch (error) {
         const attemptCount = delivery.attemptCount;
-        await prisma.alertDelivery.update({
-          where: { id: delivery.id },
-          data: {
-            status: 'failed',
-            responseStatus,
-            lastError: safeErrorMessage(error),
-            nextAttemptAt: new Date(now.getTime() + retryDelayMs(attemptCount)),
-          },
+        await db.AlertDelivery.where({ id: delivery.id }).updateFirst({
+          status: 'failed',
+          responseStatus,
+          lastError: safeErrorMessage(error),
+          nextAttemptAt: new Date(now.getTime() + retryDelayMs(attemptCount)),
         });
         summary.failed++;
       } finally {

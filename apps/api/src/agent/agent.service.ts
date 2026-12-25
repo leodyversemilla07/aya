@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { prisma } from '@workspace/db';
+import { models, withTransaction } from '@workspace/db';
 import { getServerEnv } from '@workspace/env';
 import {
   type LlmMessage,
@@ -84,6 +84,13 @@ function titleFromMessage(message: string): string {
   return title || 'New conversation';
 }
 
+function ownedConversation(conversations, id: string, userId?: string, accessSubject?: string) {
+  const query = conversations.whereUnique({ id });
+  if (userId) return query.where({ userId });
+  if (accessSubject !== undefined) return query.where({ accessSubject });
+  return query;
+}
+
 @Injectable()
 export class AgentService {
   private readonly logger = new Logger(AgentService.name);
@@ -150,13 +157,9 @@ export class AgentService {
     accessSubject?: string,
     hooks?: AgentRunHooks,
   ) {
+    const db = await models();
     let conversation = conversationId
-      ? await prisma.conversation.findFirst({
-          where: {
-            id: conversationId,
-            ...(userId ? { userId } : { accessSubject }),
-          },
-        })
+      ? await ownedConversation(db.Conversation, conversationId, userId, accessSubject).first()
       : null;
 
     if (conversationId && !conversation) {
@@ -164,12 +167,10 @@ export class AgentService {
     }
 
     if (!conversation) {
-      conversation = await prisma.conversation.create({
-        data: {
-          title: titleFromMessage(message),
-          accessSubject,
-          ...(userId ? { user: { connect: { id: userId } } } : {}),
-        },
+      conversation = await db.Conversation.create({
+        title: titleFromMessage(message),
+        ...(accessSubject !== undefined ? { accessSubject } : {}),
+        ...(userId ? { user: (user) => user.connect({ id: userId }) } : {}),
       });
     }
 
@@ -181,16 +182,13 @@ export class AgentService {
     // Only user/assistant messages are sent back to the model. Query just the
     // bounded history needed for the model instead of loading every stored
     // tool message first.
-    const storedHistory = await prisma.message.findMany({
-      where: {
-        conversationId: conversation.id,
-        role: { in: ['user', 'assistant'] },
-        content: { not: '' },
-      },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: HISTORY_LIMIT,
-      select: { role: true, content: true },
-    });
+    const storedHistory = await db.Message.where({ conversationId: conversation.id })
+      .where((row) => row.role.in(['user', 'assistant']))
+      .where((row) => row.content.neq(''))
+      .orderBy([(row) => row.createdAt.desc(), (row) => row.id.desc()])
+      .limit(HISTORY_LIMIT)
+      .select('role', 'content')
+      .all();
     const historyMessages: typeof storedHistory = [];
     let historyChars = 0;
     for (const storedMessage of storedHistory) {
@@ -212,12 +210,10 @@ export class AgentService {
       { role: 'user', content: message },
     ];
 
-    await prisma.message.create({
-      data: {
-        role: 'user',
-        content: message,
-        conversationId: conversation.id,
-      },
+    await db.Message.create({
+      role: 'user',
+      content: message,
+      conversationId: conversation.id,
     });
 
     hooks?.onStatus?.('Thinking…');
@@ -322,23 +318,21 @@ export class AgentService {
 
     pendingMessages.push({ role: 'assistant', content });
 
-    await prisma.$transaction(async (transaction) => {
+    await withTransaction(async (tx) => {
       for (const pendingMessage of pendingMessages) {
-        await transaction.message.create({
-          data: {
-            role: pendingMessage.role,
-            content: pendingMessage.content,
-            toolCalls: pendingMessage.toolCalls ?? null,
-            toolCallId: pendingMessage.toolCallId ?? null,
-            conversationId: conversation.id,
-          },
+        await tx.Message.create({
+          role: pendingMessage.role,
+          content: pendingMessage.content,
+          toolCalls: pendingMessage.toolCalls ?? null,
+          toolCallId: pendingMessage.toolCallId ?? null,
+          conversationId: conversation.id,
         });
       }
 
-      await transaction.conversation.update({
-        where: { id: conversation.id },
-        data: { updatedAt: new Date() },
+      const updated = await tx.Conversation.where({ id: conversation.id }).updateFirst({
+        updatedAt: new Date(),
       });
+      if (!updated) throw new Error('Record not found');
     });
 
     return {

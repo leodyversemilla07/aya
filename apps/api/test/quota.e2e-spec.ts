@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { prisma } from '@workspace/db';
+import { models } from '@workspace/db';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
@@ -24,15 +24,15 @@ describe('Chat quota (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
-    await prisma.chatUsage.deleteMany({ where: { subject: 'api-key' } });
+    await (await models()).ChatUsage.where({ subject: 'api-key' }).deleteAll();
   });
 
   afterAll(async () => {
     await app.close();
-    await prisma.chatUsage.deleteMany({ where: { subject: 'api-key' } });
-    await prisma.conversation.deleteMany({
-      where: { title: { in: ['Quota test question', 'Concurrent quota question'] } },
-    });
+    await (await models()).ChatUsage.where({ subject: 'api-key' }).deleteAll();
+    await (await models()).Conversation.where((row: any) =>
+      row.title.in(['Quota test question', 'Concurrent quota question']),
+    ).deleteAll();
 
     if (originalQuota === undefined) {
       Reflect.deleteProperty(process.env, 'CHAT_DAILY_QUOTA');
@@ -42,7 +42,7 @@ describe('Chat quota (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await prisma.chatUsage.deleteMany({ where: { subject: 'api-key' } });
+    await (await models()).ChatUsage.where({ subject: 'api-key' }).deleteAll();
     llmChat.mockReset();
     llmChatStream.mockReset();
   });
@@ -62,9 +62,10 @@ describe('Chat quota (e2e)', () => {
     expect(first.headers['x-chat-quota-reset']).toEqual(expect.any(String));
 
     const day = new Date().toISOString().slice(0, 10);
-    const usage = await prisma.chatUsage.findUnique({
-      where: { subject_day: { subject: 'api-key', day } },
-    });
+    const usage = await (await models()).ChatUsage.whereUnique({
+      subject: 'api-key',
+      day,
+    }).first();
     expect(usage?.count).toBe(1);
 
     const second = await request(app.getHttpServer())
@@ -82,9 +83,10 @@ describe('Chat quota (e2e)', () => {
     expect(llmChatStream).not.toHaveBeenCalled();
 
     // The over-limit attempt is clamped so the counter cannot grow forever.
-    const clamped = await prisma.chatUsage.findUnique({
-      where: { subject_day: { subject: 'api-key', day } },
-    });
+    const clamped = await (await models()).ChatUsage.whereUnique({
+      subject: 'api-key',
+      day,
+    }).first();
     expect(clamped?.count).toBe(1);
   });
 
@@ -111,9 +113,10 @@ describe('Chat quota (e2e)', () => {
     }
 
     const day = new Date().toISOString().slice(0, 10);
-    const usage = await prisma.chatUsage.findUnique({
-      where: { subject_day: { subject: 'api-key', day } },
-    });
+    const usage = await (await models()).ChatUsage.whereUnique({
+      subject: 'api-key',
+      day,
+    }).first();
     expect(usage?.count).toBe(1);
   });
 
@@ -127,9 +130,10 @@ describe('Chat quota (e2e)', () => {
       .expect(500);
 
     const day = new Date().toISOString().slice(0, 10);
-    const usage = await prisma.chatUsage.findUnique({
-      where: { subject_day: { subject: 'api-key', day } },
-    });
+    const usage = await (await models()).ChatUsage.whereUnique({
+      subject: 'api-key',
+      day,
+    }).first();
     expect(usage).toBeNull();
   });
 });

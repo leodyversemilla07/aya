@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { getProviderConfig } from '@workspace/ai';
-import { prisma } from '@workspace/db';
+import { closeDatabase } from '@workspace/db';
 import { getServerEnv } from '@workspace/env';
 import { LlmService } from '../../llm/llm.service';
 import { runEvaluation } from './runner';
@@ -133,5 +133,5 @@ main()
     process.exitCode = 1;
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await closeDatabase();
   });

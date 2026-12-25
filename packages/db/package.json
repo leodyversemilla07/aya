@@ -25,7 +25,7 @@
     "generate": "prisma contract emit && prisma contract emit --config prisma.config.postgres.ts",
     "schema:postgres": "node scripts/sync-postgres-contract.mjs",
     "migrate:dev": "prisma db update",
-    "migrate:deploy": "prisma db init || true && prisma db migrate",
+    "migrate:deploy": "prisma db migrate",
     "migrate:drift": "prisma db verify",
     "seed": "tsx src/seed.ts",
     "studio": "echo 'Prisma Studio is not available in Prisma 8'"

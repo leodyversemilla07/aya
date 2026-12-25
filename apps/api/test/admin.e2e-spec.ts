@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { prisma } from '@workspace/db';
+import { models } from '@workspace/db';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
@@ -28,18 +28,18 @@ describe('Administration and audit history (e2e)', () => {
         .delete(`/clients/${clientId}`)
         .set('x-api-key', 'test-api-key');
     }
-    await prisma.user.delete({ where: { id: userId } }).catch(() => undefined);
+    await (await models()).User.where({ id: userId })
+      .deleteFirst()
+      .catch(() => undefined);
     await app.close();
   });
 
   it('lists users and changes a workspace role', async () => {
-    await prisma.user.create({
-      data: {
-        id: userId,
-        name: 'Admin E2E User',
-        email: `admin-e2e-${suffix}@example.com`,
-        role: 'viewer',
-      },
+    await (await models()).User.create({
+      id: userId,
+      name: 'Admin E2E User',
+      email: `admin-e2e-${suffix}@example.com`,
+      role: 'viewer',
     });
 
     const users = await request(app.getHttpServer())

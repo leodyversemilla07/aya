@@ -13,7 +13,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@prisma/client-runtime-utils": "^7.10.1",
     "@tanstack/react-query": "^5.108.9",
     "@workspace/auth": "workspace:*",
     "@workspace/env": "workspace:*",

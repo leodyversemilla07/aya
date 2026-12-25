@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { containsIgnoreCase, Prisma, prisma } from '@workspace/db';
+import { contains, models, or, rowCount, withTransaction } from '@workspace/db';
 import type { z } from 'zod';
 import { type AuditActor, writeAudit } from '../audit/audit';
 import { normalizeUserRole } from '../auth/roles';
@@ -22,35 +22,43 @@ function parseState(value: string | null): unknown {
   }
 }
 
+function userSummary(user: {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  updatedAt: Date;
+}) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    updatedAt: user.updatedAt,
+  };
+}
+
 @Injectable()
 export class AdminService {
   async listUsers(query: AdminUserListQuery) {
-    const where: Prisma.UserWhereInput = {};
+    const db = await models();
+    let filtered = db.User;
     if (query.search) {
-      where.OR = [
-        { name: containsIgnoreCase(query.search) },
-        { email: containsIgnoreCase(query.search) },
-      ];
+      const search = query.search;
+      filtered = filtered.where((row) =>
+        or(contains(row.name, search) as any, contains(row.email, search) as any),
+      );
     }
-    if (query.role) where.role = query.role;
+    if (query.role) filtered = filtered.where({ role: query.role });
 
     const [total, users] = await Promise.all([
-      prisma.user.count({ where }),
-      prisma.user.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        skip: query.offset,
-        take: query.limit,
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          emailVerified: true,
-          role: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      }),
+      rowCount(filtered),
+      filtered
+        .select('id', 'name', 'email', 'emailVerified', 'role', 'createdAt', 'updatedAt')
+        .orderBy((row) => row.createdAt.desc())
+        .offset(query.offset)
+        .limit(query.limit)
+        .all(),
     ]);
 
     return {
@@ -72,24 +80,18 @@ export class AdminService {
   ) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const updated = await prisma.$transaction(
+        const updated = await withTransaction(
           async (tx) => {
-            const existing = await tx.user.findUnique({ where: { id } });
+            const existing = await tx.User.whereUnique({ id }).first();
             if (!existing) throw new NotFoundException(`User "${id}" was not found.`);
 
             const currentRole = normalizeUserRole(existing.role);
             if (currentRole === input.role) {
-              return {
-                id: existing.id,
-                name: existing.name,
-                email: existing.email,
-                role: currentRole,
-                updatedAt: existing.updatedAt,
-              };
+              return { ...userSummary(existing), role: currentRole };
             }
 
             if (currentRole === 'admin') {
-              const adminCount = await tx.user.count({ where: { role: 'admin' } });
+              const adminCount = await rowCount(tx.User.where({ role: 'admin' }));
               if (adminCount <= 1) {
                 throw new BadRequestException(
                   'The workspace must keep at least one administrator.',
@@ -97,11 +99,8 @@ export class AdminService {
               }
             }
 
-            const user = await tx.user.update({
-              where: { id },
-              data: { role: input.role },
-              select: { id: true, name: true, email: true, role: true, updatedAt: true },
-            });
+            const user = await tx.User.where({ id }).updateFirst({ role: input.role });
+            if (!user) throw new Error('Record not found');
             await writeAudit(tx, actor, {
               action: 'update',
               entityType: 'user',
@@ -110,9 +109,9 @@ export class AdminService {
               after: { id: user.id, email: user.email, role: input.role },
               requestId,
             });
-            return user;
+            return userSummary(user);
           },
-          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+          { isolationLevel: 'Serializable' },
         );
 
         return { ...updated, role: normalizeUserRole(updated.role) };
@@ -132,23 +131,21 @@ export class AdminService {
   }
 
   async listAuditLogs(query: AuditLogListQuery) {
-    const where: Prisma.AuditLogWhereInput = {};
-    if (query.action) where.action = query.action;
-    if (query.entityType) where.entityType = query.entityType;
-    if (query.entityId) where.entityId = query.entityId;
-    if (query.actorId) where.actorId = query.actorId;
+    const db = await models();
+    let filtered = db.AuditLog;
+    if (query.action) filtered = filtered.where({ action: query.action });
+    if (query.entityType) filtered = filtered.where({ entityType: query.entityType });
+    if (query.entityId) filtered = filtered.where({ entityId: query.entityId });
+    if (query.actorId) filtered = filtered.where({ actorId: query.actorId });
 
     const [total, logs] = await Promise.all([
-      prisma.auditLog.count({ where }),
-      prisma.auditLog.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        skip: query.offset,
-        take: query.limit,
-        include: {
-          actor: { select: { id: true, name: true, email: true, role: true } },
-        },
-      }),
+      rowCount(filtered),
+      filtered
+        .include('actor', (actor) => actor.select('id', 'name', 'email', 'role'))
+        .orderBy((row) => row.createdAt.desc())
+        .offset(query.offset)
+        .limit(query.limit)
+        .all(),
     ]);
 
     return {

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { prisma } from '@workspace/db';
+import { models } from '@workspace/db';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
@@ -81,30 +81,27 @@ describe('AppController (e2e)', () => {
   });
 
   it('/conversations/:id (GET) bounds and paginates message history', async () => {
-    const conversation = await prisma.conversation.create({
-      data: {
-        title: 'Pagination test',
-        accessSubject: `api-key:${createHash('sha256').update('test-api-key').digest('hex')}`,
-        messages: {
-          create: [
-            {
-              role: 'user',
-              content: 'First message',
-              createdAt: new Date('2026-01-01T00:00:00.000Z'),
-            },
-            {
-              role: 'assistant',
-              content: 'Second message',
-              createdAt: new Date('2026-01-02T00:00:00.000Z'),
-            },
-            {
-              role: 'user',
-              content: 'Third message',
-              createdAt: new Date('2026-01-03T00:00:00.000Z'),
-            },
-          ],
-        },
-      },
+    const conversation = await (await models()).Conversation.create({
+      title: 'Pagination test',
+      accessSubject: `api-key:${createHash('sha256').update('test-api-key').digest('hex')}`,
+      messages: (messages: any) =>
+        messages.create([
+          {
+            role: 'user',
+            content: 'First message',
+            createdAt: new Date('2026-01-01T00:00:00.000Z'),
+          },
+          {
+            role: 'assistant',
+            content: 'Second message',
+            createdAt: new Date('2026-01-02T00:00:00.000Z'),
+          },
+          {
+            role: 'user',
+            content: 'Third message',
+            createdAt: new Date('2026-01-03T00:00:00.000Z'),
+          },
+        ]),
     });
 
     try {
@@ -131,7 +128,7 @@ describe('AppController (e2e)', () => {
       expect(secondPage.body.messages[0].content).toBe('First message');
       expect(secondPage.body.hasMore).toBe(false);
     } finally {
-      await prisma.conversation.delete({ where: { id: conversation.id } });
+      await (await models()).Conversation.where({ id: conversation.id }).deleteFirst();
     }
   });
 
@@ -157,11 +154,14 @@ describe('AppController (e2e)', () => {
     const originalKeys = process.env.API_KEYS;
     process.env.API_KEYS = 'client-a-key,client-b-key';
     const subject = (key: string) => `api-key:${createHash('sha256').update(key).digest('hex')}`;
-    const first = await prisma.conversation.create({
-      data: { title: 'Client A conversation', accessSubject: subject('client-a-key') },
+    const db = await models();
+    const first = await db.Conversation.create({
+      title: 'Client A conversation',
+      accessSubject: subject('client-a-key'),
     });
-    const second = await prisma.conversation.create({
-      data: { title: 'Client B conversation', accessSubject: subject('client-b-key') },
+    const second = await db.Conversation.create({
+      title: 'Client B conversation',
+      accessSubject: subject('client-b-key'),
     });
 
     try {
@@ -187,7 +187,9 @@ describe('AppController (e2e)', () => {
         first.id,
       );
     } finally {
-      await prisma.conversation.deleteMany({ where: { id: { in: [first.id, second.id] } } });
+      await (await models()).Conversation.where((row: any) =>
+        row.id.in([first.id, second.id]),
+      ).deleteAll();
       if (originalKeys === undefined) Reflect.deleteProperty(process.env, 'API_KEYS');
       else process.env.API_KEYS = originalKeys;
     }

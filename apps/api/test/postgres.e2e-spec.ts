@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { prisma } from '@workspace/db';
+import { closeDatabase, models } from '@workspace/db';
 
 const dbRoot = resolve(__dirname, '../../../packages/db');
 
@@ -23,15 +23,16 @@ describe('PostgreSQL compatibility', () => {
     const subject = `postgres-test:${Date.now()}`;
 
     try {
-      await expect(prisma.$queryRaw`SELECT 1`).resolves.toBeTruthy();
-      const conversation = await prisma.conversation.create({
-        data: { title: 'PostgreSQL compatibility test', accessSubject: subject },
+      const db = await models();
+      const conversation = await db.Conversation.create({
+        title: 'PostgreSQL compatibility test',
+        accessSubject: subject,
       });
-      const found = await prisma.conversation.findFirst({ where: { accessSubject: subject } });
+      const found = await db.Conversation.where({ accessSubject: subject }).first();
       expect(found?.id).toBe(conversation.id);
-      await prisma.conversation.delete({ where: { id: conversation.id } });
+      await db.Conversation.where({ id: conversation.id }).deleteFirst();
     } finally {
-      await prisma.$disconnect();
+      await closeDatabase();
     }
   });
 });

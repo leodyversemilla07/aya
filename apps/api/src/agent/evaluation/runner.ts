@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { prisma } from '@workspace/db';
+import { models } from '@workspace/db';
 import { type LlmResponse, LlmService } from '../../llm/llm.service';
 import { AgentService } from '../agent.service';
 import { schemas } from '../tools';
@@ -448,7 +448,7 @@ export async function runEvaluation(options: EvaluationRunOptions): Promise<Eval
         if (captured.error) break;
       }
     } finally {
-      await prisma.conversation.deleteMany({ where: { accessSubject } });
+      await (await models()).Conversation.where({ accessSubject }).deleteAll();
     }
 
     scenarioResults.push({

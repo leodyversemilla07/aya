@@ -25,7 +25,7 @@ natural language conversation.
 | Backend         | NestJS                                                          | 12      |
 | Frontend        | Next.js                                                         | 16      |
 | Database        | SQLite (dev/test), PostgreSQL (production)                      | 3 / 17  |
-| ORM             | Prisma                                                          | 7       |
+| ORM             | Prisma                                                          | 8       |
 | UI              | shadcn/ui (Base UI primitives, `base-nova` style), Tailwind CSS | latest  |
 | LLM             | OpenAI-compatible API                                           | —       |
 | Validation      | Zod                                                             | 4       |

@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { type Prisma, prisma } from '@workspace/db';
+import { and, models, not, or, rowCount, withTransaction } from '@workspace/db';
 import type { z } from 'zod';
 import { type AuditActor, writeAudit } from '../audit/audit';
 import { syncBenchState } from '../domain/bench-state';
-import { occupiedAssignmentWhere, startOfToday } from '../domain/staffing';
+import { OCCUPIED_ASSIGNMENT_STATUSES, occupiedAssignment, startOfToday } from '../domain/staffing';
 import { emptyToNull, rethrowPrismaError } from './management.http';
 import type {
   assignmentCreateSchema,
@@ -15,14 +15,13 @@ type AssignmentListQuery = z.infer<typeof assignmentListQuerySchema>;
 type AssignmentCreateInput = z.infer<typeof assignmentCreateSchema>;
 type AssignmentUpdateInput = z.infer<typeof assignmentUpdateSchema>;
 
-const assignmentInclude = {
-  developer: { select: { id: true, name: true, role: true, seniority: true } },
-  client: { select: { id: true, name: true, industry: true } },
-} as const;
+function withAssignmentParties(assignments) {
+  return assignments
+    .include('developer', (developer) => developer.select('id', 'name', 'role', 'seniority'))
+    .include('client', (client) => client.select('id', 'name', 'industry'));
+}
 
-type AssignmentRecord = Prisma.AssignmentGetPayload<{ include: typeof assignmentInclude }>;
-
-function toAssignment(assignment: AssignmentRecord) {
+function toAssignment(assignment) {
   return {
     id: assignment.id,
     developerId: assignment.developerId,
@@ -44,23 +43,26 @@ function toAssignment(assignment: AssignmentRecord) {
 export class AssignmentsService {
   async list(query: AssignmentListQuery) {
     const today = startOfToday();
-    const where: Prisma.AssignmentWhereInput = {};
+    const db = await models();
+    let filtered = db.Assignment;
 
-    if (query.status) where.status = query.status;
-    if (query.clientId) where.clientId = query.clientId;
-    if (query.developerId) where.developerId = query.developerId;
-    if (query.active === true) Object.assign(where, occupiedAssignmentWhere(today));
-    if (query.active === false) where.NOT = occupiedAssignmentWhere(today);
+    if (query.status) filtered = filtered.where({ status: query.status });
+    if (query.clientId) filtered = filtered.where({ clientId: query.clientId });
+    if (query.developerId) filtered = filtered.where({ developerId: query.developerId });
+    if (query.active === true) {
+      filtered = filtered.where((row) => occupiedAssignment(row, today));
+    }
+    if (query.active === false) {
+      filtered = filtered.where((row) => not(occupiedAssignment(row, today)));
+    }
 
     const [total, assignments] = await Promise.all([
-      prisma.assignment.count({ where }),
-      prisma.assignment.findMany({
-        where,
-        include: assignmentInclude,
-        orderBy: [{ startDate: 'desc' }, { createdAt: 'desc' }],
-        skip: query.offset,
-        take: query.limit,
-      }),
+      rowCount(filtered),
+      withAssignmentParties(filtered)
+        .orderBy([(row) => row.startDate.desc(), (row) => row.createdAt.desc()])
+        .offset(query.offset)
+        .limit(query.limit)
+        .all(),
     ]);
 
     return {
@@ -72,10 +74,8 @@ export class AssignmentsService {
   }
 
   async get(id: string) {
-    const assignment = await prisma.assignment.findUnique({
-      where: { id },
-      include: assignmentInclude,
-    });
+    const db = await models();
+    const assignment = await withAssignmentParties(db.Assignment.whereUnique({ id })).first();
     if (!assignment) throw new NotFoundException(`Assignment "${id}" was not found.`);
     return toAssignment(assignment);
   }
@@ -83,34 +83,35 @@ export class AssignmentsService {
   async create(input: AssignmentCreateInput, actor: AuditActor, requestId?: string) {
     await this.ensureRelations(input.developerId, input.clientId);
     try {
-      const assignment = await prisma.$transaction(async (tx) => {
+      const assignment = await withTransaction(async (tx) => {
         if (input.status !== 'completed') {
           await this.ensureNoCurrentAssignment(tx, input.developerId);
         }
-        const created = await tx.assignment.create({
-          data: {
-            developerId: input.developerId,
-            clientId: input.clientId,
-            projectName: input.projectName,
-            status: input.status,
-            startDate: input.startDate,
-            endDate: input.endDate ?? null,
-            jiraBoardUrl: emptyToNull(input.jiraBoardUrl),
-            githubRepoUrl: emptyToNull(input.githubRepoUrl),
-          },
-          include: assignmentInclude,
+        const created = await tx.Assignment.create({
+          developerId: input.developerId,
+          clientId: input.clientId,
+          projectName: input.projectName,
+          status: input.status,
+          startDate: input.startDate,
+          endDate: input.endDate ?? null,
+          jiraBoardUrl: emptyToNull(input.jiraBoardUrl),
+          githubRepoUrl: emptyToNull(input.githubRepoUrl),
         });
+        const loaded = await withAssignmentParties(
+          tx.Assignment.whereUnique({ id: created.id }),
+        ).first();
+        if (!loaded) throw new Error('Record not found');
 
         await syncBenchState(tx, input.developerId);
         await writeAudit(tx, actor, {
           action: 'create',
           entityType: 'assignment',
           entityId: created.id,
-          after: created,
+          after: loaded,
           requestId,
         });
 
-        return created;
+        return loaded;
       });
       return toAssignment(assignment);
     } catch (error) {
@@ -119,7 +120,8 @@ export class AssignmentsService {
   }
 
   async update(id: string, input: AssignmentUpdateInput, actor: AuditActor, requestId?: string) {
-    const existing = await prisma.assignment.findUnique({ where: { id } });
+    const db = await models();
+    const existing = await db.Assignment.whereUnique({ id }).first();
     if (!existing) throw new NotFoundException(`Assignment "${id}" was not found.`);
 
     if (input.developerId || input.clientId) {
@@ -135,8 +137,18 @@ export class AssignmentsService {
       throw new BadRequestException('endDate must be on or after startDate.');
     }
 
+    const data: Record<string, unknown> = {};
+    if (input.developerId !== undefined) data.developerId = input.developerId;
+    if (input.clientId !== undefined) data.clientId = input.clientId;
+    if (input.projectName !== undefined) data.projectName = input.projectName;
+    if (input.status !== undefined) data.status = input.status;
+    if (input.startDate !== undefined) data.startDate = input.startDate;
+    if (input.endDate !== undefined) data.endDate = input.endDate;
+    if (input.jiraBoardUrl !== undefined) data.jiraBoardUrl = emptyToNull(input.jiraBoardUrl);
+    if (input.githubRepoUrl !== undefined) data.githubRepoUrl = emptyToNull(input.githubRepoUrl);
+
     try {
-      const assignment = await prisma.$transaction(async (tx) => {
+      const assignment = await withTransaction(async (tx) => {
         const targetDeveloperId = input.developerId ?? existing.developerId;
         const targetStatus = input.status ?? existing.status;
         const targetStartDate = input.startDate ?? existing.startDate;
@@ -150,29 +162,17 @@ export class AssignmentsService {
             id,
           );
         }
-        const updated = await tx.assignment.update({
-          where: { id },
-          data: {
-            ...(input.developerId !== undefined ? { developerId: input.developerId } : {}),
-            ...(input.clientId !== undefined ? { clientId: input.clientId } : {}),
-            ...(input.projectName !== undefined ? { projectName: input.projectName } : {}),
-            ...(input.status !== undefined ? { status: input.status } : {}),
-            ...(input.startDate !== undefined ? { startDate: input.startDate } : {}),
-            ...(input.endDate !== undefined ? { endDate: input.endDate } : {}),
-            ...(input.jiraBoardUrl !== undefined
-              ? { jiraBoardUrl: emptyToNull(input.jiraBoardUrl) }
-              : {}),
-            ...(input.githubRepoUrl !== undefined
-              ? { githubRepoUrl: emptyToNull(input.githubRepoUrl) }
-              : {}),
-          },
-          include: assignmentInclude,
-        });
+        if (Object.keys(data).length > 0) {
+          const updated = await tx.Assignment.where({ id }).updateFirst(data);
+          if (!updated) throw new Error('Record not found');
+        }
+        const loaded = await withAssignmentParties(tx.Assignment.whereUnique({ id })).first();
+        if (!loaded) throw new Error('Record not found');
 
         // Reassigning an assignment moves the developer, so both the previous
         // and the new owner need their bench state reconciled.
-        await syncBenchState(tx, updated.developerId);
-        if (existing.developerId !== updated.developerId) {
+        await syncBenchState(tx, targetDeveloperId);
+        if (existing.developerId !== targetDeveloperId) {
           await syncBenchState(tx, existing.developerId);
         }
         await writeAudit(tx, actor, {
@@ -184,7 +184,7 @@ export class AssignmentsService {
           requestId,
         });
 
-        return updated;
+        return loaded;
       });
       return toAssignment(assignment);
     } catch (error) {
@@ -193,12 +193,12 @@ export class AssignmentsService {
   }
 
   async remove(id: string, actor: AuditActor, requestId?: string) {
-    const assignment = await prisma.assignment.findUnique({
-      where: { id },
-    });
+    const db = await models();
+    const assignment = await db.Assignment.whereUnique({ id }).first();
     if (!assignment) throw new NotFoundException(`Assignment "${id}" was not found.`);
-    await prisma.$transaction(async (tx) => {
-      await tx.assignment.delete({ where: { id } });
+    await withTransaction(async (tx) => {
+      const deleted = await tx.Assignment.where({ id }).deleteFirst();
+      if (!deleted) throw new Error('Record not found');
       await syncBenchState(tx, assignment.developerId);
       await writeAudit(tx, actor, {
         action: 'delete',
@@ -212,36 +212,36 @@ export class AssignmentsService {
   }
 
   private async ensureRelations(developerId: string, clientId: string) {
+    const db = await models();
     const [developer, client] = await Promise.all([
-      prisma.developer.findUnique({ where: { id: developerId }, select: { id: true } }),
-      prisma.client.findUnique({ where: { id: clientId }, select: { id: true } }),
+      db.Developer.whereUnique({ id: developerId }).select('id').first(),
+      db.Client.whereUnique({ id: clientId }).select('id').first(),
     ]);
     if (!developer) throw new BadRequestException(`Developer "${developerId}" does not exist.`);
     if (!client) throw new BadRequestException(`Client "${clientId}" does not exist.`);
   }
 
-  private async ensureNoCurrentAssignment(tx: Prisma.TransactionClient, developerId: string) {
+  private async ensureNoCurrentAssignment(tx, developerId: string) {
     await this.ensureNoOverlappingAssignment(tx, developerId, startOfToday(), null, undefined);
   }
 
   private async ensureNoOverlappingAssignment(
-    tx: Prisma.TransactionClient,
+    tx,
     developerId: string,
     startDate: Date,
     endDate: Date | null,
     excludeId?: string,
   ): Promise<void> {
     const today = startOfToday();
-    const existing = await tx.assignment.findFirst({
-      where: {
-        developerId,
-        ...(excludeId ? { id: { not: excludeId } } : {}),
-        status: { in: ['active', 'ending', 'transition'] },
-        startDate: { lte: endDate ?? startDate },
-        OR: [{ endDate: null }, { endDate: { gte: startDate } }],
-      },
-      select: { id: true },
-    });
+    let overlapping = tx.Assignment.where({ developerId }).where((row) =>
+      and(
+        row.status.in([...OCCUPIED_ASSIGNMENT_STATUSES]),
+        row.startDate.lte(endDate ?? startDate),
+        or(row.endDate.isNull(), row.endDate.gte(startDate)),
+      ),
+    );
+    if (excludeId) overlapping = overlapping.where((row) => row.id.neq(excludeId));
+    const existing = await overlapping.select('id').first();
 
     // Future assignments may be planned, but the current staffing state must
     // never contain two occupied assignments at once.

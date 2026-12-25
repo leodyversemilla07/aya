@@ -1,5 +1,5 @@
 import { prismaAdapter } from '@prisma/orm-better-auth';
-import { prisma } from '@workspace/db';
+import { models, rowCount } from '@workspace/db';
 import { ormClient } from '@workspace/db/orm';
 import { getAuthEnv } from '@workspace/env';
 import { betterAuth } from 'better-auth';
@@ -41,7 +41,9 @@ export const auth = betterAuth({
           // Local workspaces bootstrap their first administrator. Production
           // only grants the admin role to explicitly allowlisted email
           // addresses; every other self-service signup starts as a viewer.
-          const existingUsers = await prisma.user.count();
+          // Same Prisma 8 client the adapter writes with, so this count and
+          // Better Auth's insert share one connection.
+          const existingUsers = await rowCount((await models()).User);
           const isConfiguredAdmin = configuredAdminEmails.has(user.email.trim().toLowerCase());
           const isLocalBootstrap =
             env.NODE_ENV !== 'production' &&

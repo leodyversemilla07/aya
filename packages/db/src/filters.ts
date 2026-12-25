@@ -27,3 +27,12 @@ export function isPostgresProvider(
 export function containsIgnoreCase(value: string): CaseInsensitiveContainsFilter {
   return { pattern: `%${value}%` };
 }
+
+/** Case-insensitive contains on a Prisma 8 field proxy. */
+export function contains(
+  field: { like: (pattern: string) => unknown; ilike?: (pattern: string) => unknown },
+  value: string,
+) {
+  const pattern = `%${value}%`;
+  return typeof field.ilike === 'function' ? field.ilike(pattern) : field.like(pattern);
+}

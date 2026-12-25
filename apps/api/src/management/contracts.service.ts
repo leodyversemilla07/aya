@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { decimalValue, type Prisma, prisma } from '@workspace/db';
+import { decimalValue, models, rowCount, withTransaction } from '@workspace/db';
 import type { z } from 'zod';
 import { type AuditActor, writeAudit } from '../audit/audit';
 import { addDays, startOfToday } from '../domain/staffing';
@@ -19,28 +19,32 @@ type ContractUpdateInput = z.infer<typeof contractUpdateSchema>;
 export class ContractsService {
   async list(query: ContractListQuery) {
     const today = startOfToday();
-    const where: Prisma.ContractWhereInput = {};
+    const db = await models();
+    let filtered = db.Contract;
 
-    if (query.status) where.status = query.status;
-    if (query.clientId) where.clientId = query.clientId;
-    if (query.developerId) where.developerId = query.developerId;
+    if (query.status) filtered = filtered.where({ status: query.status });
+    if (query.clientId) filtered = filtered.where({ clientId: query.clientId });
+    if (query.developerId) filtered = filtered.where({ developerId: query.developerId });
     if (query.expiringWithin !== undefined) {
-      if (!where.status) where.status = { in: ['active', 'renewing'] };
       // Contracts that have not started yet are not expiring, so the window
       // only covers contracts that are already running.
-      where.startDate = { lte: today };
-      where.endDate = { gte: today, lte: addDays(today, query.expiringWithin) };
+      if (query.status === undefined) {
+        filtered = filtered.where((row) => row.status.in(['active', 'renewing']));
+      }
+      const until = addDays(today, query.expiringWithin);
+      filtered = filtered
+        .where((row) => row.startDate.lte(today))
+        .where((row) => row.endDate.gte(today))
+        .where((row) => row.endDate.lte(until));
     }
 
     const [total, contracts] = await Promise.all([
-      prisma.contract.count({ where }),
-      prisma.contract.findMany({
-        where,
-        include: contractInclude,
-        orderBy: { endDate: 'asc' },
-        skip: query.offset,
-        take: query.limit,
-      }),
+      rowCount(filtered),
+      contractInclude(filtered)
+        .orderBy((row) => row.endDate.asc())
+        .offset(query.offset)
+        .limit(query.limit)
+        .all(),
     ]);
 
     return {
@@ -52,7 +56,8 @@ export class ContractsService {
   }
 
   async get(id: string) {
-    const contract = await prisma.contract.findUnique({ where: { id }, include: contractInclude });
+    const db = await models();
+    const contract = await contractInclude(db.Contract.whereUnique({ id })).first();
     if (!contract) throw new NotFoundException(`Contract "${id}" was not found.`);
     return toContract(contract);
   }
@@ -60,26 +65,25 @@ export class ContractsService {
   async create(input: ContractCreateInput, actor: AuditActor, requestId?: string) {
     await this.ensureRelations(input.developerId, input.clientId);
     try {
-      const contract = await prisma.$transaction(async (tx) => {
-        const created = await tx.contract.create({
-          data: {
-            developerId: input.developerId,
-            clientId: input.clientId,
-            startDate: input.startDate,
-            endDate: input.endDate,
-            billingRate: await decimalValue(input.billingRate),
-            status: input.status,
-          },
-          include: contractInclude,
+      const contract = await withTransaction(async (tx) => {
+        const created = await tx.Contract.create({
+          developerId: input.developerId,
+          clientId: input.clientId,
+          startDate: input.startDate,
+          endDate: input.endDate,
+          billingRate: await decimalValue(input.billingRate),
+          status: input.status,
         });
+        const loaded = await contractInclude(tx.Contract.whereUnique({ id: created.id })).first();
+        if (!loaded) throw new Error('Record not found');
         await writeAudit(tx, actor, {
           action: 'create',
           entityType: 'contract',
           entityId: created.id,
-          after: created,
+          after: loaded,
           requestId,
         });
-        return created;
+        return loaded;
       });
       return toContract(contract);
     } catch (error) {
@@ -88,7 +92,8 @@ export class ContractsService {
   }
 
   async update(id: string, input: ContractUpdateInput, actor: AuditActor, requestId?: string) {
-    const existing = await prisma.contract.findUnique({ where: { id } });
+    const db = await models();
+    const existing = await db.Contract.whereUnique({ id }).first();
     if (!existing) throw new NotFoundException(`Contract "${id}" was not found.`);
 
     if (input.developerId || input.clientId) {
@@ -104,22 +109,22 @@ export class ContractsService {
       throw new BadRequestException('endDate must be on or after startDate.');
     }
 
+    const data: Record<string, unknown> = {};
+    if (input.developerId !== undefined) data.developerId = input.developerId;
+    if (input.clientId !== undefined) data.clientId = input.clientId;
+    if (input.startDate !== undefined) data.startDate = input.startDate;
+    if (input.endDate !== undefined) data.endDate = input.endDate;
+    if (input.billingRate !== undefined) data.billingRate = await decimalValue(input.billingRate);
+    if (input.status !== undefined) data.status = input.status;
+
     try {
-      const contract = await prisma.$transaction(async (tx) => {
-        const updated = await tx.contract.update({
-          where: { id },
-          data: {
-            ...(input.developerId !== undefined ? { developerId: input.developerId } : {}),
-            ...(input.clientId !== undefined ? { clientId: input.clientId } : {}),
-            ...(input.startDate !== undefined ? { startDate: input.startDate } : {}),
-            ...(input.endDate !== undefined ? { endDate: input.endDate } : {}),
-            ...(input.billingRate !== undefined
-              ? { billingRate: await decimalValue(input.billingRate) }
-              : {}),
-            ...(input.status !== undefined ? { status: input.status } : {}),
-          },
-          include: contractInclude,
-        });
+      const contract = await withTransaction(async (tx) => {
+        if (Object.keys(data).length > 0) {
+          const updated = await tx.Contract.where({ id }).updateFirst(data);
+          if (!updated) throw new Error('Record not found');
+        }
+        const loaded = await contractInclude(tx.Contract.whereUnique({ id })).first();
+        if (!loaded) throw new Error('Record not found');
         await writeAudit(tx, actor, {
           action: 'update',
           entityType: 'contract',
@@ -128,7 +133,7 @@ export class ContractsService {
           after: { ...existing, ...input },
           requestId,
         });
-        return updated;
+        return loaded;
       });
       return toContract(contract);
     } catch (error) {
@@ -137,10 +142,12 @@ export class ContractsService {
   }
 
   async remove(id: string, actor: AuditActor, requestId?: string) {
-    const contract = await prisma.contract.findUnique({ where: { id } });
+    const db = await models();
+    const contract = await db.Contract.whereUnique({ id }).first();
     if (!contract) throw new NotFoundException(`Contract "${id}" was not found.`);
-    await prisma.$transaction(async (tx) => {
-      await tx.contract.delete({ where: { id } });
+    await withTransaction(async (tx) => {
+      const deleted = await tx.Contract.where({ id }).deleteFirst();
+      if (!deleted) throw new Error('Record not found');
       await writeAudit(tx, actor, {
         action: 'delete',
         entityType: 'contract',
@@ -153,9 +160,10 @@ export class ContractsService {
   }
 
   private async ensureRelations(developerId: string, clientId: string) {
+    const db = await models();
     const [developer, client] = await Promise.all([
-      prisma.developer.findUnique({ where: { id: developerId }, select: { id: true } }),
-      prisma.client.findUnique({ where: { id: clientId }, select: { id: true } }),
+      db.Developer.whereUnique({ id: developerId }).select('id').first(),
+      db.Client.whereUnique({ id: clientId }).select('id').first(),
     ]);
     if (!developer) throw new BadRequestException(`Developer "${developerId}" does not exist.`);
     if (!client) throw new BadRequestException(`Client "${clientId}" does not exist.`);

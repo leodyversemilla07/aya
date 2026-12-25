@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { prisma } from '@workspace/db';
+import { models, withTransaction } from '@workspace/db';
 import { alertSnapshotFrom } from './alert-scanner.service';
 
 export interface EscalationRunSummary {
@@ -35,12 +35,10 @@ export class EscalationService {
       durationMs: 0,
     };
 
-    const policies = await prisma.escalationPolicy.findMany({
-      where: { enabled: true },
-      include: {
-        targets: { include: { channel: true } },
-      },
-    });
+    const db = await models();
+    const policies = await db.EscalationPolicy.where({ enabled: true })
+      .include('targets', (targets) => targets.include('channel'))
+      .all();
 
     for (const policy of policies) {
       const channels = policy.targets
@@ -51,29 +49,26 @@ export class EscalationService {
 
       const minRank = SEVERITY_RANK[policy.minSeverity] ?? 1;
       const staleBefore = new Date(now.getTime() - policy.escalateAfterMinutes * 60_000);
-      const candidates = await prisma.staffingAlert.findMany({
-        where: {
-          status: 'open',
-          lastEventAt: { lte: staleBefore },
-          ...(policy.alertType === 'all' ? {} : { type: policy.alertType }),
-        },
-        orderBy: [{ lastEventAt: 'asc' }, { id: 'asc' }],
-      });
+      let candidatesQuery = db.StaffingAlert.where({ status: 'open' }).where((row) =>
+        row.lastEventAt.lte(staleBefore),
+      );
+      if (policy.alertType !== 'all') {
+        candidatesQuery = candidatesQuery.where({ type: policy.alertType });
+      }
+      const candidates = await candidatesQuery
+        .orderBy([(row) => row.lastEventAt.asc(), (row) => row.id.asc()])
+        .all();
 
       for (const alert of candidates) {
         if ((SEVERITY_RANK[alert.severity] ?? 1) < minRank) continue;
         summary.candidates++;
 
         for (const channel of channels) {
-          const prior = await prisma.escalation.findUnique({
-            where: {
-              policyId_channelId_alertId: {
-                policyId: policy.id,
-                channelId: channel.id,
-                alertId: alert.id,
-              },
-            },
-          });
+          const prior = await db.Escalation.whereUnique({
+            policyId: policy.id,
+            channelId: channel.id,
+            alertId: alert.id,
+          }).first();
 
           if (prior) {
             const repeatDue =
@@ -83,37 +78,26 @@ export class EscalationService {
           }
 
           const snapshot = alertSnapshotFrom(alert);
-          await prisma.$transaction(async (tx) => {
-            const delivery = await tx.alertDelivery.create({
-              data: {
-                alertId: alert.id,
-                event: 'escalated',
-                snapshot: JSON.stringify(snapshot),
-                status: 'pending',
-                destination: channel.webhookUrl,
-                secret: channel.webhookSecret,
-                nextAttemptAt: now,
-              },
+          await withTransaction(async (tx) => {
+            const delivery = await tx.AlertDelivery.create({
+              alertId: alert.id,
+              event: 'escalated',
+              snapshot: JSON.stringify(snapshot),
+              status: 'pending',
+              destination: channel.webhookUrl,
+              secret: channel.webhookSecret ?? null,
+              nextAttemptAt: now,
             });
-            await tx.notification.create({
-              data: {
-                alertId: alert.id,
-                deliveryId: delivery.id,
-                event: 'escalated',
-                severity: snapshot.severity,
-                title: `Alert escalated via ${policy.name}`,
-                message: `${snapshot.message} — escalated to ${channel.name}.`,
-                createdAt: now,
-              },
+            await tx.Notification.create({
+              alertId: alert.id,
+              deliveryId: delivery.id,
+              event: 'escalated',
+              severity: snapshot.severity,
+              title: `Alert escalated via ${policy.name}`,
+              message: `${snapshot.message} — escalated to ${channel.name}.`,
+              createdAt: now,
             });
-            await tx.escalation.upsert({
-              where: {
-                policyId_channelId_alertId: {
-                  policyId: policy.id,
-                  channelId: channel.id,
-                  alertId: alert.id,
-                },
-              },
+            await tx.Escalation.upsert({
               create: {
                 policyId: policy.id,
                 channelId: channel.id,
@@ -121,6 +105,7 @@ export class EscalationService {
                 escalatedAt: now,
               },
               update: { escalatedAt: now },
+              conflictOn: ['policyId', 'channelId', 'alertId'],
             });
           });
 

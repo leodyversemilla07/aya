@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { type Prisma, prisma } from '@workspace/db';
+import { type EscalationPolicy, models, withTransaction } from '@workspace/db';
 import { type AuditActor, writeAudit } from '../audit/audit';
 import { parseOrThrow } from '../management/management.http';
 import {
@@ -56,11 +56,7 @@ function maskChannel(channel: {
   };
 }
 
-function policyView(
-  policy: Prisma.EscalationPolicyGetPayload<{
-    include: { targets: { include: { channel: true } } };
-  }>,
-): EscalationPolicyView {
+function policyView(policy: EscalationPolicy): EscalationPolicyView {
   return {
     id: policy.id,
     name: policy.name,
@@ -77,12 +73,17 @@ function policyView(
   };
 }
 
+function withPolicyChannels(policies) {
+  return policies.include('targets', (targets) => targets.include('channel'));
+}
+
 async function resolveChannels(channelIds: string[]): Promise<string[]> {
   const unique = [...new Set(channelIds)];
-  const channels = await prisma.escalationChannel.findMany({
-    where: { id: { in: unique } },
-    select: { id: true },
-  });
+  if (unique.length === 0) return [];
+  const db = await models();
+  const channels = await db.EscalationChannel.where((row) => row.id.in(unique))
+    .select('id')
+    .all();
   if (channels.length !== unique.length) {
     throw new BadRequestException('One or more channels do not exist.');
   }
@@ -92,26 +93,27 @@ async function resolveChannels(channelIds: string[]): Promise<string[]> {
 @Injectable()
 export class EscalationAdminService {
   async listChannels(): Promise<MaskedEscalationChannel[]> {
-    const channels = await prisma.escalationChannel.findMany({
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-    });
+    const db = await models();
+    const channels = await db.EscalationChannel.orderBy([
+      (row) => row.name.asc(),
+      (row) => row.id.asc(),
+    ]).all();
     return channels.map(maskChannel);
   }
 
   async createChannel(input: unknown, actor: AuditActor, requestId?: string) {
     const data = parseOrThrow(escalationChannelCreateSchema, input) as EscalationChannelCreateInput;
-    const duplicate = await prisma.escalationChannel.findUnique({ where: { name: data.name } });
+    const db = await models();
+    const duplicate = await db.EscalationChannel.whereUnique({ name: data.name }).first();
     if (duplicate) {
       throw new BadRequestException('A channel with that name already exists.');
     }
 
-    return prisma.$transaction(async (tx) => {
-      const channel = await tx.escalationChannel.create({
-        data: {
-          name: data.name,
-          webhookUrl: data.webhookUrl,
-          webhookSecret: data.webhookSecret ?? null,
-        },
+    return withTransaction(async (tx) => {
+      const channel = await tx.EscalationChannel.create({
+        name: data.name,
+        webhookUrl: data.webhookUrl,
+        webhookSecret: data.webhookSecret ?? null,
       });
       await writeAudit(tx, actor, {
         action: 'create',
@@ -126,29 +128,28 @@ export class EscalationAdminService {
 
   async updateChannel(id: string, input: unknown, actor: AuditActor, requestId?: string) {
     const data = parseOrThrow(escalationChannelUpdateSchema, input) as EscalationChannelUpdateInput;
-    const existing = await prisma.escalationChannel.findUnique({ where: { id } });
+    const db = await models();
+    const existing = await db.EscalationChannel.whereUnique({ id }).first();
     if (!existing) {
       throw new BadRequestException('Channel not found.');
     }
     if (data.name && data.name !== existing.name) {
-      const duplicate = await prisma.escalationChannel.findUnique({ where: { name: data.name } });
+      const duplicate = await db.EscalationChannel.whereUnique({ name: data.name }).first();
       if (duplicate) {
         throw new BadRequestException('A channel with that name already exists.');
       }
     }
 
-    return prisma.$transaction(async (tx) => {
-      const channel = await tx.escalationChannel.update({
-        where: { id },
-        data: {
-          ...(data.name !== undefined ? { name: data.name } : {}),
-          ...(data.webhookUrl !== undefined ? { webhookUrl: data.webhookUrl } : {}),
-          ...(data.webhookSecret !== undefined
-            ? { webhookSecret: data.webhookSecret ?? null }
-            : {}),
-          ...(data.enabled !== undefined ? { enabled: data.enabled } : {}),
-        },
-      });
+    const changes: Record<string, unknown> = {};
+    if (data.name !== undefined) changes.name = data.name;
+    if (data.webhookUrl !== undefined) changes.webhookUrl = data.webhookUrl;
+    if (data.webhookSecret !== undefined) changes.webhookSecret = data.webhookSecret ?? null;
+    if (data.enabled !== undefined) changes.enabled = data.enabled;
+    if (Object.keys(changes).length === 0) changes.updatedAt = new Date();
+
+    return withTransaction(async (tx) => {
+      const channel = await tx.EscalationChannel.where({ id }).updateFirst(changes);
+      if (!channel) throw new BadRequestException('Channel not found.');
       await writeAudit(tx, actor, {
         action: 'update',
         entityType: 'escalation-channel',
@@ -162,12 +163,14 @@ export class EscalationAdminService {
   }
 
   async deleteChannel(id: string, actor: AuditActor, requestId?: string) {
-    const existing = await prisma.escalationChannel.findUnique({ where: { id } });
+    const db = await models();
+    const existing = await db.EscalationChannel.whereUnique({ id }).first();
     if (!existing) {
       throw new BadRequestException('Channel not found.');
     }
-    await prisma.$transaction(async (tx) => {
-      await tx.escalationChannel.delete({ where: { id } });
+    await withTransaction(async (tx) => {
+      const deleted = await tx.EscalationChannel.where({ id }).deleteFirst();
+      if (!deleted) throw new BadRequestException('Channel not found.');
       await writeAudit(tx, actor, {
         action: 'delete',
         entityType: 'escalation-channel',
@@ -180,34 +183,40 @@ export class EscalationAdminService {
   }
 
   async listPolicies(): Promise<EscalationPolicyView[]> {
-    const policies = await prisma.escalationPolicy.findMany({
-      include: { targets: { include: { channel: true } } },
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-    });
+    const db = await models();
+    const policies = await withPolicyChannels(db.EscalationPolicy)
+      .orderBy([(row) => row.name.asc(), (row) => row.id.asc()])
+      .all();
     return policies.map(policyView);
   }
 
   async createPolicy(input: unknown, actor: AuditActor, requestId?: string) {
     const data = parseOrThrow(escalationPolicyCreateSchema, input) as EscalationPolicyCreateInput;
-    const duplicate = await prisma.escalationPolicy.findUnique({ where: { name: data.name } });
+    const db = await models();
+    const duplicate = await db.EscalationPolicy.whereUnique({ name: data.name }).first();
     if (duplicate) {
       throw new BadRequestException('A policy with that name already exists.');
     }
     const channelIds = await resolveChannels(data.channelIds);
 
-    return prisma.$transaction(async (tx) => {
-      const policy = await tx.escalationPolicy.create({
-        data: {
-          name: data.name,
-          alertType: data.alertType,
-          minSeverity: data.minSeverity,
-          escalateAfterMinutes: data.escalateAfterMinutes,
-          repeatMinutes: data.repeatMinutes,
-          enabled: data.enabled,
-          targets: { create: channelIds.map((channelId) => ({ channelId })) },
-        },
-        include: { targets: { include: { channel: true } } },
+    return withTransaction(async (tx) => {
+      const created = await tx.EscalationPolicy.create({
+        name: data.name,
+        alertType: data.alertType,
+        minSeverity: data.minSeverity,
+        escalateAfterMinutes: data.escalateAfterMinutes,
+        repeatMinutes: data.repeatMinutes,
+        enabled: data.enabled,
+        ...(channelIds.length > 0
+          ? {
+              targets: (targets) => targets.create(channelIds.map((channelId) => ({ channelId }))),
+            }
+          : {}),
       });
+      const policy = await withPolicyChannels(
+        tx.EscalationPolicy.whereUnique({ id: created.id }),
+      ).first();
+      if (!policy) throw new Error('Record not found');
       await writeAudit(tx, actor, {
         action: 'create',
         entityType: 'escalation-policy',
@@ -221,15 +230,13 @@ export class EscalationAdminService {
 
   async updatePolicy(id: string, input: unknown, actor: AuditActor, requestId?: string) {
     const data = parseOrThrow(escalationPolicyUpdateSchema, input) as EscalationPolicyUpdateInput;
-    const existing = await prisma.escalationPolicy.findUnique({
-      where: { id },
-      include: { targets: { include: { channel: true } } },
-    });
+    const db = await models();
+    const existing = await withPolicyChannels(db.EscalationPolicy.whereUnique({ id })).first();
     if (!existing) {
       throw new BadRequestException('Policy not found.');
     }
     if (data.name && data.name !== existing.name) {
-      const duplicate = await prisma.escalationPolicy.findUnique({ where: { name: data.name } });
+      const duplicate = await db.EscalationPolicy.whereUnique({ name: data.name }).first();
       if (duplicate) {
         throw new BadRequestException('A policy with that name already exists.');
       }
@@ -238,23 +245,25 @@ export class EscalationAdminService {
       ? await resolveChannels(data.channelIds)
       : existing.targets.map((target) => target.channelId).sort();
 
-    return prisma.$transaction(async (tx) => {
-      await tx.escalationPolicyTarget.deleteMany({ where: { policyId: id } });
-      const policy = await tx.escalationPolicy.update({
-        where: { id },
-        data: {
-          ...(data.name !== undefined ? { name: data.name } : {}),
-          ...(data.alertType !== undefined ? { alertType: data.alertType } : {}),
-          ...(data.minSeverity !== undefined ? { minSeverity: data.minSeverity } : {}),
-          ...(data.escalateAfterMinutes !== undefined
-            ? { escalateAfterMinutes: data.escalateAfterMinutes }
-            : {}),
-          ...(data.repeatMinutes !== undefined ? { repeatMinutes: data.repeatMinutes } : {}),
-          ...(data.enabled !== undefined ? { enabled: data.enabled } : {}),
-          targets: { create: channelIds.map((channelId) => ({ channelId })) },
-        },
-        include: { targets: { include: { channel: true } } },
-      });
+    const changes: Record<string, unknown> = { updatedAt: new Date() };
+    if (data.name !== undefined) changes.name = data.name;
+    if (data.alertType !== undefined) changes.alertType = data.alertType;
+    if (data.minSeverity !== undefined) changes.minSeverity = data.minSeverity;
+    if (data.escalateAfterMinutes !== undefined) {
+      changes.escalateAfterMinutes = data.escalateAfterMinutes;
+    }
+    if (data.repeatMinutes !== undefined) changes.repeatMinutes = data.repeatMinutes;
+    if (data.enabled !== undefined) changes.enabled = data.enabled;
+    if (channelIds.length > 0) {
+      changes.targets = (targets) => targets.create(channelIds.map((channelId) => ({ channelId })));
+    }
+
+    return withTransaction(async (tx) => {
+      await tx.EscalationPolicyTarget.where({ policyId: id }).deleteAll();
+      const updated = await tx.EscalationPolicy.where({ id }).updateFirst(changes);
+      if (!updated) throw new BadRequestException('Policy not found.');
+      const policy = await withPolicyChannels(tx.EscalationPolicy.whereUnique({ id })).first();
+      if (!policy) throw new Error('Record not found');
       await writeAudit(tx, actor, {
         action: 'update',
         entityType: 'escalation-policy',
@@ -268,15 +277,14 @@ export class EscalationAdminService {
   }
 
   async deletePolicy(id: string, actor: AuditActor, requestId?: string) {
-    const existing = await prisma.escalationPolicy.findUnique({
-      where: { id },
-      include: { targets: { include: { channel: true } } },
-    });
+    const db = await models();
+    const existing = await withPolicyChannels(db.EscalationPolicy.whereUnique({ id })).first();
     if (!existing) {
       throw new BadRequestException('Policy not found.');
     }
-    await prisma.$transaction(async (tx) => {
-      await tx.escalationPolicy.delete({ where: { id } });
+    await withTransaction(async (tx) => {
+      const deleted = await tx.EscalationPolicy.where({ id }).deleteFirst();
+      if (!deleted) throw new BadRequestException('Policy not found.');
       await writeAudit(tx, actor, {
         action: 'delete',
         entityType: 'escalation-policy',

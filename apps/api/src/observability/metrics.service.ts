@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { prisma } from '@workspace/db';
+import { models, rowCount } from '@workspace/db';
 
 function metricHeader(name: string, help: string, type: 'counter' | 'gauge'): string {
   return `# HELP ${name} ${help}\n# TYPE ${name} ${type}\n`;
@@ -12,6 +12,7 @@ function metric(name: string, value: number, labels = ''): string {
 @Injectable()
 export class MetricsService {
   async render(now = new Date()): Promise<string> {
+    const db = await models();
     const [
       lease,
       transitionCounts,
@@ -24,35 +25,35 @@ export class MetricsService {
       escalationsByPolicy,
       escalationChannels,
     ] = await Promise.all([
-      prisma.workerLease.findUnique({ where: { name: 'staffing-alerts' } }),
+      db.WorkerLease.whereUnique({ name: 'staffing-alerts' }).first(),
       (async () => {
         const counts: Record<string, number> = {};
         for (const event of ['opened', 'updated', 'reopened', 'resolved', 'escalated']) {
-          counts[event] = await prisma.alertDelivery.count({ where: { event } });
+          counts[event] = await rowCount(db.AlertDelivery.where({ event }));
         }
         return counts;
       })(),
       (async () => {
         const counts: Record<string, number> = {};
         for (const status of ['pending', 'processing', 'succeeded', 'failed']) {
-          counts[status] = await prisma.alertDelivery.count({ where: { status } });
+          counts[status] = await rowCount(db.AlertDelivery.where({ status }));
         }
         return counts;
       })(),
-      prisma.alertDelivery.aggregate({ _sum: { attemptCount: true } }),
-      prisma.notification.count(),
-      prisma.notificationRead.count(),
-      prisma.staffingAlert.count({ where: { status: 'open' } }),
-      prisma.staffingAlert.count({ where: { status: 'resolved' } }),
+      db.AlertDelivery.aggregate((agg) => ({ total: agg.sum('attemptCount') })),
+      rowCount(db.Notification),
+      rowCount(db.NotificationRead),
+      rowCount(db.StaffingAlert.where({ status: 'open' })),
+      rowCount(db.StaffingAlert.where({ status: 'resolved' })),
       (async () => {
         const counts: Record<string, number> = {};
-        const policies = await prisma.escalationPolicy.findMany({ select: { id: true } });
+        const policies = await db.EscalationPolicy.select('id').all();
         for (const policy of policies) {
-          counts[policy.id] = await prisma.escalation.count({ where: { policyId: policy.id } });
+          counts[policy.id] = await rowCount(db.Escalation.where({ policyId: policy.id }));
         }
         return counts;
       })(),
-      prisma.escalationChannel.count(),
+      rowCount(db.EscalationChannel),
     ]);
 
     const workerLagSeconds = lease?.lastRunAt
@@ -145,7 +146,7 @@ export class MetricsService {
       'Webhook delivery attempts recorded across all events.',
       'counter',
     );
-    output += metric('aya_alert_webhook_attempts_total', attempts._sum.attemptCount ?? 0);
+    output += metric('aya_alert_webhook_attempts_total', Number(attempts.total ?? 0));
     output += metricHeader(
       'aya_alert_notifications_created_total',
       'In-app staffing notifications created.',
@@ -176,13 +177,13 @@ export class MetricsService {
       'Escalations sent to configured channels, by policy.',
       'counter',
     );
+    const policyIds = Object.keys(escalationsByPolicy);
     const policyNames = new Map(
-      Object.keys(escalationsByPolicy).length
+      policyIds.length
         ? (
-            await prisma.escalationPolicy.findMany({
-              where: { id: { in: Object.keys(escalationsByPolicy) } },
-              select: { id: true, name: true },
-            })
+            await db.EscalationPolicy.where((row) => row.id.in(policyIds))
+              .select('id', 'name')
+              .all()
           ).map((policy) => [policy.id, policy.name])
         : [],
     );

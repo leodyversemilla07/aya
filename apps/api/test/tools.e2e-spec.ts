@@ -1,4 +1,4 @@
-import { decimalValue, prisma } from '@workspace/db';
+import { decimalValue, models } from '@workspace/db';
 import { executeTool } from '../src/agent/tools';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -15,105 +15,85 @@ describe('staffing tools (e2e)', () => {
   let betaClientId = '';
 
   beforeAll(async () => {
-    const alphaClient = await prisma.client.create({
-      data: { name: alphaClientName, industry: 'banking' },
-    });
-    const betaClient = await prisma.client.create({
-      data: { name: betaClientName, industry: 'banking' },
-    });
+    const db = await models();
+    const alphaClient = await db.Client.create({ name: alphaClientName, industry: 'banking' });
+    const betaClient = await db.Client.create({ name: betaClientName, industry: 'banking' });
     alphaClientId = alphaClient.id;
     betaClientId = betaClient.id;
 
-    const endingDeveloper = await prisma.developer.create({
-      data: {
-        name: `React Developer ${suffix}`,
-        email: `react.${suffix}@example.test`,
-        role: 'Software Engineer',
-        seniority: 'senior',
-        skills: {
-          create: [
-            { name: 'React', level: 'expert', yearsExp: 5 },
-            { name: 'TypeScript', level: 'advanced', yearsExp: 4 },
-          ],
-        },
-        assignments: {
-          create: {
-            clientId: alphaClientId,
-            projectName: 'Ending assignment',
-            status: 'ending',
-            startDate: new Date(today.getTime() - 30 * DAY_MS),
-            endDate: null,
-          },
-        },
-      },
+    const endingDeveloper = await db.Developer.create({
+      name: `React Developer ${suffix}`,
+      email: `react.${suffix}@example.test`,
+      role: 'Software Engineer',
+      seniority: 'senior',
+      skills: (rows: any) =>
+        rows.create([
+          { name: 'React', level: 'expert', yearsExp: 5 },
+          { name: 'TypeScript', level: 'advanced', yearsExp: 4 },
+        ]),
+      assignments: (rows: any) =>
+        rows.create({
+          clientId: alphaClientId,
+          projectName: 'Ending assignment',
+          status: 'ending',
+          startDate: new Date(today.getTime() - 30 * DAY_MS),
+          endDate: null,
+        }),
     });
 
-    await prisma.developer.create({
-      data: {
-        name: `React Native Developer ${suffix}`,
-        email: `react-native.${suffix}@example.test`,
-        role: 'Software Engineer',
-        seniority: 'mid',
-        skills: {
-          create: [{ name: 'React Native', level: 'advanced', yearsExp: 3 }],
-        },
-        assignments: {
-          create: {
-            clientId: betaClientId,
-            projectName: 'Mobile assignment',
-            status: 'active',
-            startDate: new Date(today.getTime() - 30 * DAY_MS),
-            endDate: null,
-          },
-        },
-      },
+    await db.Developer.create({
+      name: `React Native Developer ${suffix}`,
+      email: `react-native.${suffix}@example.test`,
+      role: 'Software Engineer',
+      seniority: 'mid',
+      skills: (rows: any) =>
+        rows.create([{ name: 'React Native', level: 'advanced', yearsExp: 3 }]),
+      assignments: (rows: any) =>
+        rows.create({
+          clientId: betaClientId,
+          projectName: 'Mobile assignment',
+          status: 'active',
+          startDate: new Date(today.getTime() - 30 * DAY_MS),
+          endDate: null,
+        }),
     });
 
-    await prisma.developer.create({
-      data: {
-        name: `Full Stack Developer ${suffix}`,
-        email: `full-stack.${suffix}@example.test`,
-        role: 'Software Engineer',
-        seniority: 'senior',
-        skills: {
-          create: [
-            { name: 'React', level: 'advanced', yearsExp: 4 },
-            { name: 'TypeScript', level: 'expert', yearsExp: 5 },
-          ],
-        },
-        assignments: {
-          create: {
-            clientId: alphaClientId,
-            projectName: 'Second assignment',
-            status: 'active',
-            startDate: new Date(today.getTime() - 30 * DAY_MS),
-            endDate: null,
-          },
-        },
-      },
+    await db.Developer.create({
+      name: `Full Stack Developer ${suffix}`,
+      email: `full-stack.${suffix}@example.test`,
+      role: 'Software Engineer',
+      seniority: 'senior',
+      skills: (rows: any) =>
+        rows.create([
+          { name: 'React', level: 'advanced', yearsExp: 4 },
+          { name: 'TypeScript', level: 'expert', yearsExp: 5 },
+        ]),
+      assignments: (rows: any) =>
+        rows.create({
+          clientId: alphaClientId,
+          projectName: 'Second assignment',
+          status: 'active',
+          startDate: new Date(today.getTime() - 30 * DAY_MS),
+          endDate: null,
+        }),
     });
 
-    await prisma.contract.create({
-      data: {
-        developerId: endingDeveloper.id,
-        clientId: alphaClientId,
-        startDate: new Date(today.getTime() - 60 * DAY_MS),
-        endDate: new Date(today.getTime() + 10 * DAY_MS),
-        billingRate: await decimalValue(9000),
-        status: 'active',
-      },
+    await db.Contract.create({
+      developerId: endingDeveloper.id,
+      clientId: alphaClientId,
+      startDate: new Date(today.getTime() - 60 * DAY_MS),
+      endDate: new Date(today.getTime() + 10 * DAY_MS),
+      billingRate: await decimalValue(9000),
+      status: 'active',
     });
 
     expect(endingDeveloper.name).toContain('React Developer');
   });
 
   afterAll(async () => {
-    await prisma.developer.deleteMany({
-      where: { email: { endsWith: `${suffix}@example.test` } },
-    });
-    await prisma.client.deleteMany({
-      where: { id: { in: [alphaClientId, betaClientId] } },
-    });
+    const db = await models();
+    await db.Developer.where((row: any) => row.email.like(`%${suffix}@example.test`)).deleteAll();
+    await db.Client.where((row: any) => row.id.in([alphaClientId, betaClientId])).deleteAll();
   });
 
   it('matches canonical skills without treating React Native as React', async () => {
@@ -171,29 +151,27 @@ describe('staffing tools (e2e)', () => {
   });
 
   it('excludes contracts that have not started from an expiry window', async () => {
-    const futureClient = await prisma.client.create({
-      data: { name: `Future Client ${suffix}`, industry: 'banking' },
+    const db = await models();
+    const futureClient = await db.Client.create({
+      name: `Future Client ${suffix}`,
+      industry: 'banking',
     });
 
-    const futureDeveloper = await prisma.developer.create({
-      data: {
-        name: `Future Developer ${suffix}`,
-        email: `future.${suffix}@example.test`,
-        role: 'Software Engineer',
-        seniority: 'mid',
-      },
+    const futureDeveloper = await db.Developer.create({
+      name: `Future Developer ${suffix}`,
+      email: `future.${suffix}@example.test`,
+      role: 'Software Engineer',
+      seniority: 'mid',
     });
 
     try {
-      await prisma.contract.create({
-        data: {
-          developerId: futureDeveloper.id,
-          clientId: futureClient.id,
-          startDate: new Date(today.getTime() + 5 * DAY_MS),
-          endDate: new Date(today.getTime() + 10 * DAY_MS),
-          billingRate: await decimalValue(5000),
-          status: 'active',
-        },
+      await db.Contract.create({
+        developerId: futureDeveloper.id,
+        clientId: futureClient.id,
+        startDate: new Date(today.getTime() + 5 * DAY_MS),
+        endDate: new Date(today.getTime() + 10 * DAY_MS),
+        billingRate: await decimalValue(5000),
+        status: 'active',
       });
 
       const result = (await executeTool('check_contracts', {
@@ -202,41 +180,40 @@ describe('staffing tools (e2e)', () => {
 
       expect(result.map((contract) => contract.client)).not.toContain(futureClient.name);
     } finally {
-      await prisma.developer.delete({ where: { id: futureDeveloper.id } });
-      await prisma.client.delete({ where: { id: futureClient.id } });
+      await db.Developer.where({ id: futureDeveloper.id }).deleteFirst();
+      await db.Client.where({ id: futureClient.id }).deleteFirst();
     }
   });
 
   it('counts a developer once per client in the utilization breakdown', async () => {
-    const soloClient = await prisma.client.create({
-      data: { name: `Solo Client ${suffix}`, industry: 'retail' },
+    const db = await models();
+    const soloClient = await db.Client.create({
+      name: `Solo Client ${suffix}`,
+      industry: 'retail',
     });
 
-    const soloDeveloper = await prisma.developer.create({
-      data: {
-        name: `Solo Developer ${suffix}`,
-        email: `solo.${suffix}@example.test`,
-        role: 'Software Engineer',
-        seniority: 'mid',
-        assignments: {
-          create: [
-            {
-              clientId: soloClient.id,
-              projectName: 'Solo Project A',
-              status: 'active',
-              startDate: new Date(today.getTime() - 30 * DAY_MS),
-              endDate: null,
-            },
-            {
-              clientId: soloClient.id,
-              projectName: 'Solo Project B',
-              status: 'active',
-              startDate: new Date(today.getTime() - 10 * DAY_MS),
-              endDate: null,
-            },
-          ],
-        },
-      },
+    const soloDeveloper = await db.Developer.create({
+      name: `Solo Developer ${suffix}`,
+      email: `solo.${suffix}@example.test`,
+      role: 'Software Engineer',
+      seniority: 'mid',
+      assignments: (rows: any) =>
+        rows.create([
+          {
+            clientId: soloClient.id,
+            projectName: 'Solo Project A',
+            status: 'active',
+            startDate: new Date(today.getTime() - 30 * DAY_MS),
+            endDate: null,
+          },
+          {
+            clientId: soloClient.id,
+            projectName: 'Solo Project B',
+            status: 'active',
+            startDate: new Date(today.getTime() - 10 * DAY_MS),
+            endDate: null,
+          },
+        ]),
     });
 
     try {
@@ -252,8 +229,8 @@ describe('staffing tools (e2e)', () => {
       expect(result.active).toBe(1);
       expect(result.byClient[soloClient.name]).toBe(1);
     } finally {
-      await prisma.developer.delete({ where: { id: soloDeveloper.id } });
-      await prisma.client.delete({ where: { id: soloClient.id } });
+      await db.Developer.where({ id: soloDeveloper.id }).deleteFirst();
+      await db.Client.where({ id: soloClient.id }).deleteFirst();
     }
   });
 });

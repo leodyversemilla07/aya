@@ -1,11 +1,24 @@
-import type { Prisma } from '@workspace/db';
-import { occupiedAssignmentWhere, startOfToday } from './staffing';
+import { rowCount } from '@workspace/db';
+import { occupiedAssignment, startOfToday } from './staffing';
 
 /**
- * The slice of Prisma that bench-state reconciliation needs. Both the plain
- * client and a transaction client satisfy it.
+ * Prisma 8 model map, or the `tx` argument of `withTransaction`, that
+ * bench-state reconciliation needs. Queries use `Assignment` and `Developer`.
  */
-export type BenchStateClient = Pick<Prisma.TransactionClient, 'assignment' | 'developer'>;
+export type BenchStateClient = {
+  Assignment: any;
+  Developer: any;
+};
+
+async function occupiedCount(
+  client: Pick<BenchStateClient, 'Assignment'>,
+  developerId: string,
+  today: Date,
+): Promise<number> {
+  return rowCount(
+    client.Assignment.where({ developerId }).where((row) => occupiedAssignment(row, today)),
+  );
+}
 
 /**
  * `benchSince` marks the start of a developer's current bench period, so it is
@@ -25,22 +38,18 @@ export async function syncBenchState(
   developerId: string,
   today: Date = startOfToday(),
 ): Promise<void> {
-  const occupied = await client.assignment.count({
-    where: { developerId, ...occupiedAssignmentWhere(today) },
-  });
+  const occupied = await occupiedCount(client, developerId, today);
 
   if (occupied > 0) {
-    await client.developer.updateMany({
-      where: { id: developerId, benchSince: { not: null } },
-      data: { benchSince: null },
-    });
+    await client.Developer.where({ id: developerId })
+      .where((row) => row.benchSince.isNotNull())
+      .updateAndCount({ benchSince: null });
     return;
   }
 
-  await client.developer.updateMany({
-    where: { id: developerId, benchSince: null },
-    data: { benchSince: today },
-  });
+  await client.Developer.where({ id: developerId })
+    .where((row) => row.benchSince.isNull())
+    .updateAndCount({ benchSince: today });
 }
 
 /**
@@ -48,12 +57,10 @@ export async function syncBenchState(
  * if a bench start date makes sense for them.
  */
 export async function isCurrentlyAssigned(
-  client: Pick<Prisma.TransactionClient, 'assignment'>,
+  client: Pick<BenchStateClient, 'Assignment'>,
   developerId: string,
   today: Date = startOfToday(),
 ): Promise<boolean> {
-  const occupied = await client.assignment.count({
-    where: { developerId, ...occupiedAssignmentWhere(today) },
-  });
+  const occupied = await occupiedCount(client, developerId, today);
   return occupied > 0;
 }

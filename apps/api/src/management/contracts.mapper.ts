@@ -1,16 +1,29 @@
-import type { Prisma } from '@workspace/db';
+import type { Models } from '@workspace/db';
 import { daysBetween, startOfToday } from '../domain/staffing';
 
-export const contractInclude = {
-  developer: { select: { id: true, name: true, role: true, seniority: true } },
-  client: { select: { id: true, name: true, industry: true } },
-} as const;
+type ContractDeveloper = Pick<Models.Developer, 'id' | 'name' | 'role' | 'seniority'>;
+type ContractClient = Pick<Models.Client, 'id' | 'name' | 'industry'>;
 
-export type ContractRecord = Prisma.ContractGetPayload<{ include: typeof contractInclude }>;
+export type ContractRecord = Omit<Models.Contract, 'developer' | 'client'> & {
+  developer: ContractDeveloper;
+  client: ContractClient;
+};
 
 /**
- * Converts a Prisma contract, including its Decimal billing rate, into the
- * plain JSON shape shared by every management endpoint.
+ * Loads the developer and client summaries every contract response includes.
+ * `toContract` reads those relations, so apply this before mapping.
+ */
+export function contractInclude(contracts: {
+  include(relation: string, refine: (related: any) => any): any;
+}) {
+  return contracts
+    .include('developer', (developer) => developer.select('id', 'name', 'role', 'seniority'))
+    .include('client', (client) => client.select('id', 'name', 'industry'));
+}
+
+/**
+ * Converts a contract, including its Decimal billing rate, into the plain JSON
+ * shape shared by every management endpoint.
  */
 export function toContract(contract: ContractRecord) {
   const today = startOfToday();

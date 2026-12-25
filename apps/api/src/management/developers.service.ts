@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { containsIgnoreCase, type Prisma, prisma } from '@workspace/db';
+import { and, contains, models, or, rowCount, withTransaction } from '@workspace/db';
 import type { z } from 'zod';
 import { type AuditActor, writeAudit } from '../audit/audit';
 import { isCurrentlyAssigned, syncBenchState } from '../domain/bench-state';
-import { isOccupiedAssignment, occupiedAssignmentWhere, startOfToday } from '../domain/staffing';
+import { isOccupiedAssignment, occupiedAssignment, startOfToday } from '../domain/staffing';
 import { contractInclude, toContract } from './contracts.mapper';
 import { emptyToNull, rethrowPrismaError } from './management.http';
 import type {
@@ -16,71 +16,81 @@ type DeveloperListQuery = z.infer<typeof developerListQuerySchema>;
 type DeveloperCreateInput = z.infer<typeof developerCreateSchema>;
 type DeveloperUpdateInput = z.infer<typeof developerUpdateSchema>;
 
-const clientSummary = { select: { id: true, name: true } } as const;
-const partySummary = { select: { id: true, name: true } } as const;
-
-const developerDetailInclude = {
-  skills: { orderBy: { name: 'asc' } },
-  assignments: {
-    include: { client: clientSummary, developer: partySummary },
-    orderBy: { startDate: 'desc' },
-  },
-  contracts: {
-    include: contractInclude,
-    orderBy: { startDate: 'desc' },
-  },
-  performance: { orderBy: [{ period: 'desc' }, { createdAt: 'desc' }] },
-} satisfies Prisma.DeveloperInclude;
+function withDeveloperDetail(developers) {
+  return developers
+    .include('skills', (skills) => skills.orderBy((row) => row.name.asc()))
+    .include('assignments', (assignments) =>
+      assignments
+        .include('client', (client) => client.select('id', 'name'))
+        .include('developer', (developer) => developer.select('id', 'name'))
+        .orderBy((row) => row.startDate.desc()),
+    )
+    .include('contracts', (contracts) =>
+      contractInclude(contracts).orderBy((row) => row.startDate.desc()),
+    )
+    .include('performance', (performance) =>
+      performance.orderBy([(row) => row.period.desc(), (row) => row.createdAt.desc()]),
+    );
+}
 
 @Injectable()
 export class DevelopersService {
   async list(query: DeveloperListQuery) {
     const today = startOfToday();
-    const where: Prisma.DeveloperWhereInput = {};
-    const and: Prisma.DeveloperWhereInput[] = [];
-    const activeAssignment = occupiedAssignmentWhere(today);
+    const db = await models();
+    let filtered = db.Developer;
 
     if (query.search) {
-      and.push({
-        OR: [
-          { name: containsIgnoreCase(query.search) },
-          { email: containsIgnoreCase(query.search) },
-          { role: containsIgnoreCase(query.search) },
-        ],
-      });
+      const search = query.search;
+      filtered = filtered.where((row) =>
+        or(
+          contains(row.name, search) as any,
+          contains(row.email, search) as any,
+          contains(row.role, search) as any,
+        ),
+      );
     }
-    if (query.seniority) where.seniority = query.seniority;
+    if (query.seniority) filtered = filtered.where({ seniority: query.seniority });
     if (query.skill) {
-      and.push({ skills: { some: { name: containsIgnoreCase(query.skill) } } });
+      const skill = query.skill;
+      filtered = filtered.where((row) =>
+        row.skills.some((skillRow) => contains(skillRow.name, skill)),
+      );
     }
     if (query.clientId) {
-      and.push({ assignments: { some: { ...activeAssignment, clientId: query.clientId } } });
+      const clientId = query.clientId;
+      filtered = filtered.where((row) =>
+        row.assignments.some((assignment) =>
+          and(occupiedAssignment(assignment, today), assignment.clientId.eq(clientId)),
+        ),
+      );
     }
     if (query.onBench === true) {
-      and.push({ assignments: { none: activeAssignment } });
+      filtered = filtered.where((row) =>
+        row.assignments.none((assignment) => occupiedAssignment(assignment, today)),
+      );
     } else if (query.onBench === false) {
-      and.push({ assignments: { some: activeAssignment } });
+      filtered = filtered.where((row) =>
+        row.assignments.some((assignment) => occupiedAssignment(assignment, today)),
+      );
     }
-    if (and.length > 0) where.AND = and;
 
     const [total, developers] = await Promise.all([
-      prisma.developer.count({ where }),
-      prisma.developer.findMany({
-        where,
-        include: {
-          skills: { orderBy: { name: 'asc' } },
-          assignments: {
-            where: activeAssignment,
-            include: { client: clientSummary },
-            orderBy: { startDate: 'desc' },
-            take: 1,
-          },
-          _count: { select: { contracts: true } },
-        },
-        orderBy: { name: 'asc' },
-        skip: query.offset,
-        take: query.limit,
-      }),
+      rowCount(filtered),
+      filtered
+        .include('skills', (skills) => skills.orderBy((row) => row.name.asc()))
+        .include('assignments', (rows) =>
+          rows
+            .where((row) => occupiedAssignment(row, today))
+            .include('client', (client) => client.select('id', 'name'))
+            .orderBy((row) => row.startDate.desc())
+            .limit(1),
+        )
+        .include('contracts', (rows) => rows.count())
+        .orderBy((row) => row.name.asc())
+        .offset(query.offset)
+        .limit(query.limit)
+        .all(),
     ]);
 
     return {
@@ -113,7 +123,7 @@ export class DevelopersService {
               }
             : null,
           onBench: !assignment,
-          contractCount: developer._count.contracts,
+          contractCount: Number(developer.contracts),
           createdAt: developer.createdAt,
           updatedAt: developer.updatedAt,
         };
@@ -122,10 +132,8 @@ export class DevelopersService {
   }
 
   async get(id: string): Promise<unknown> {
-    const developer = await prisma.developer.findUnique({
-      where: { id },
-      include: developerDetailInclude,
-    });
+    const db = await models();
+    const developer = await withDeveloperDetail(db.Developer.whereUnique({ id })).first();
     if (!developer) throw new NotFoundException(`Developer "${id}" was not found.`);
 
     const today = startOfToday();
@@ -154,25 +162,22 @@ export class DevelopersService {
     requestId?: string,
   ): Promise<unknown> {
     try {
-      const created = await prisma.$transaction(async (tx) => {
-        const developer = await tx.developer.create({
-          data: {
-            name: input.name,
-            email: input.email,
-            role: input.role,
-            seniority: input.seniority,
-            avatarUrl: emptyToNull(input.avatarUrl),
-            // A new developer has no assignment, so their bench period starts now
-            // unless an earlier start date is supplied.
-            benchSince: input.benchSince ?? startOfToday(),
-            skills: {
-              create: input.skills.map((skill) => ({
-                name: skill.name,
-                level: skill.level,
-                yearsExp: skill.yearsExp,
-              })),
-            },
-          },
+      const created = await withTransaction(async (tx) => {
+        const skillData = input.skills.map((skill) => ({
+          name: skill.name,
+          level: skill.level,
+          yearsExp: skill.yearsExp,
+        }));
+        const developer = await tx.Developer.create({
+          name: input.name,
+          email: input.email,
+          role: input.role,
+          seniority: input.seniority,
+          avatarUrl: emptyToNull(input.avatarUrl),
+          // A new developer has no assignment, so their bench period starts now
+          // unless an earlier start date is supplied.
+          benchSince: input.benchSince ?? startOfToday(),
+          ...(skillData.length > 0 ? { skills: (skills) => skills.create(skillData) } : {}),
         });
         await writeAudit(tx, actor, {
           action: 'create',
@@ -195,12 +200,10 @@ export class DevelopersService {
     actor: AuditActor,
     requestId?: string,
   ): Promise<unknown> {
-    const existing = await prisma.developer.findUnique({
-      where: { id },
-      include: { skills: true },
-    });
+    const db = await models();
+    const existing = await db.Developer.whereUnique({ id }).include('skills').first();
     if (!existing) throw new NotFoundException(`Developer "${id}" was not found.`);
-    const data: Prisma.DeveloperUpdateInput = {};
+    const data: Record<string, unknown> = {};
 
     if (input.name !== undefined) data.name = input.name;
     if (input.email !== undefined) data.email = input.email;
@@ -208,7 +211,7 @@ export class DevelopersService {
     if (input.seniority !== undefined) data.seniority = input.seniority;
     if (input.avatarUrl !== undefined) data.avatarUrl = emptyToNull(input.avatarUrl);
     if (input.benchSince !== undefined) {
-      if (input.benchSince !== null && (await isCurrentlyAssigned(prisma, id))) {
+      if (input.benchSince !== null && (await isCurrentlyAssigned(db, id))) {
         throw new BadRequestException(
           'benchSince cannot be set while the developer holds an active assignment.',
         );
@@ -217,21 +220,22 @@ export class DevelopersService {
     }
 
     try {
-      await prisma.$transaction(async (tx) => {
+      await withTransaction(async (tx) => {
         if (Object.keys(data).length > 0) {
-          await tx.developer.update({ where: { id }, data });
+          const updated = await tx.Developer.where({ id }).updateFirst(data);
+          if (!updated) throw new Error('Record not found');
         }
         if (input.skills !== undefined) {
-          await tx.skill.deleteMany({ where: { developerId: id } });
+          await tx.Skill.where({ developerId: id }).deleteAll();
           if (input.skills.length > 0) {
-            await tx.skill.createMany({
-              data: input.skills.map((skill) => ({
+            await tx.Skill.createAll(
+              input.skills.map((skill) => ({
                 developerId: id,
                 name: skill.name,
                 level: skill.level,
                 yearsExp: skill.yearsExp,
               })),
-            });
+            );
           }
         }
         // Keep the bench period aligned with the developer's staffing state.
@@ -257,13 +261,12 @@ export class DevelopersService {
   }
 
   async remove(id: string, actor: AuditActor, requestId?: string) {
-    const existing = await prisma.developer.findUnique({
-      where: { id },
-      include: { skills: true },
-    });
+    const db = await models();
+    const existing = await db.Developer.whereUnique({ id }).include('skills').first();
     if (!existing) throw new NotFoundException(`Developer "${id}" was not found.`);
-    await prisma.$transaction(async (tx) => {
-      await tx.developer.delete({ where: { id } });
+    await withTransaction(async (tx) => {
+      const deleted = await tx.Developer.where({ id }).deleteFirst();
+      if (!deleted) throw new Error('Record not found');
       await writeAudit(tx, actor, {
         action: 'delete',
         entityType: 'developer',

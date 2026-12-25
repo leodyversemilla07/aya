@@ -1,5 +1,5 @@
-import { prisma } from '@workspace/db';
-import { addDays, daysBetween, occupiedAssignmentWhere, startOfToday } from '../domain/staffing';
+import { and, models } from '@workspace/db';
+import { addDays, daysBetween, occupiedAssignment, startOfToday } from '../domain/staffing';
 
 export const STAFFING_ALERT_RULES = {
   bench: { minimumDays: 14, highSeverityDays: 30 },
@@ -40,15 +40,13 @@ export async function queryStaffingAlerts(
   const alerts: ComputedStaffingAlert[] = [];
 
   if (type === 'all' || type === 'bench') {
-    const benchDevelopers = await prisma.developer.findMany({
-      where: {
-        benchSince: { not: null },
-        assignments: {
-          none: occupiedAssignmentWhere(today),
-        },
-      },
-      orderBy: { benchSince: 'asc' },
-    });
+    const db = await models();
+    const benchDevelopers = await db.Developer.where((row: any) => row.benchSince.isNotNull())
+      .where((row: any) =>
+        row.assignments.none((assignment: any) => occupiedAssignment(assignment, today)),
+      )
+      .orderBy((row: any) => row.benchSince.asc())
+      .all();
 
     for (const developer of benchDevelopers) {
       if (!developer.benchSince) continue;
@@ -68,18 +66,19 @@ export async function queryStaffingAlerts(
   }
 
   if (type === 'all' || type === 'contract') {
-    const contracts = await prisma.contract.findMany({
-      where: {
-        status: { in: ['active', 'renewing', 'expired'] },
-        startDate: { lte: today },
-        endDate: {
-          gte: addDays(today, -STAFFING_ALERT_RULES.contract.expiredDays),
-          lte: addDays(today, STAFFING_ALERT_RULES.contract.expiringDays),
-        },
-      },
-      include: { developer: true, client: true },
-      orderBy: { endDate: 'asc' },
-    });
+    const db = await models();
+    const contracts = await db.Contract.where((row: any) =>
+      and(
+        row.status.in(['active', 'renewing', 'expired']),
+        row.startDate.lte(today),
+        row.endDate.gte(addDays(today, -STAFFING_ALERT_RULES.contract.expiredDays)),
+        row.endDate.lte(addDays(today, STAFFING_ALERT_RULES.contract.expiringDays)),
+      ),
+    )
+      .include('developer')
+      .include('client')
+      .orderBy((row: any) => row.endDate.asc())
+      .all();
 
     for (const contract of contracts) {
       const daysLeft = daysBetween(today, contract.endDate);
@@ -111,11 +110,11 @@ export async function queryStaffingAlerts(
   }
 
   if (type === 'all' || type === 'performance') {
-    const performances = await prisma.performance.findMany({
-      include: { developer: true },
-      orderBy: { createdAt: 'desc' },
-      take: 200,
-    });
+    const db = await models();
+    const performances = await db.Performance.include('developer')
+      .orderBy((row: any) => row.createdAt.desc())
+      .limit(200)
+      .all();
 
     const latestByDeveloper = new Map<string, (typeof performances)[number]>();
     for (const performance of performances) {

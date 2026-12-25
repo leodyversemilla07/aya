@@ -8,7 +8,7 @@
 **AI-powered staff augmentation agent for resource managers**
 
 [![CI](https://github.com/leodyversemilla07/aya/actions/workflows/ci.yml/badge.svg)](https://github.com/leodyversemilla07/aya/actions/workflows/ci.yml)
-![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-3c873a?style=flat-square)
+![Node.js](https://img.shields.io/badge/Node.js-%3E%3D24.15-3c873a?style=flat-square)
 [![pnpm](https://img.shields.io/badge/pnpm-12.16-f69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io)
 [![TypeScript](https://img.shields.io/badge/TypeScript-blue?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![NestJS](https://img.shields.io/badge/NestJS-12-e0234e?style=flat-square&logo=nestjs&logoColor=white)](https://nestjs.com)
@@ -73,7 +73,7 @@ flowchart LR
   Browser["Next.js 16 web app<br/>dashboard + chat"] -->|"credentialed Better Auth session"| API["NestJS 12 API"]
   API --> Agent["Agent loop<br/>tool calling + Zod validation"]
   Agent --> LLM["@workspace/ai<br/>multi-provider LLM client"]
-  Agent --> DB[("SQLite / PostgreSQL<br/>via Prisma 7")]
+  Agent --> DB[("SQLite / PostgreSQL<br/>via Prisma 8")]
   Worker["Alert worker<br/>scan + delivery lease"] --> DB
   Worker --> Webhook["Signed webhook"]
 ```
@@ -113,7 +113,7 @@ human user.
 
 | Layer      | Technology                                                                                                            |
 | ---------- | --------------------------------------------------------------------------------------------------------------------- |
-| Backend    | NestJS 12, Prisma 7, SQLite (development/tests) or PostgreSQL (production)                                            |
+| Backend    | NestJS 12, Prisma 8, SQLite (development/tests) or PostgreSQL (production)                                            |
 | Frontend   | Next.js 16, React 19, shadcn/ui (Base UI), Tailwind CSS, react-markdown                                               |
 | LLM        | Shared `@workspace/ai` package (OpenAI, OpenRouter, OpenCode Zen, Anthropic, Google Gemini, custom OpenAI-compatible) |
 | Validation | Zod 4                                                                                                                 |
@@ -475,7 +475,7 @@ instructions for adding new cases.
 
 ## Database
 
-Prisma 7 targets SQLite for local development and tests, and PostgreSQL for production. The
+Prisma 8 targets SQLite for local development and tests, and PostgreSQL for production. The
 Prisma schema and `DATABASE_URL` select the schema and migration directory automatically; the
 generated `packages/db/prisma/schema.postgresql.prisma` is checked in and verified in CI.
 

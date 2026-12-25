@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { prisma } from '@workspace/db';
+import { closeDatabase } from '@workspace/db';
 import { getServerEnv } from '@workspace/env';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
@@ -41,7 +41,7 @@ async function bootstrap() {
   const shutdown = async (signal: string) => {
     logger.log(`Received ${signal}. Shutting down...`);
     await app.close();
-    await prisma.$disconnect();
+    await closeDatabase();
     process.exit(0);
   };
 
@@ -52,6 +52,6 @@ async function bootstrap() {
 bootstrap().catch(async (error) => {
   const logger = new Logger('Bootstrap');
   logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
-  await prisma.$disconnect();
+  await closeDatabase();
   process.exit(1);
 });

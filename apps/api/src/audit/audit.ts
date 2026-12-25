@@ -1,4 +1,3 @@
-import type { Prisma } from '@workspace/db';
 import type { AuthenticatedRequest } from '../auth/request';
 
 export interface AuditActor {
@@ -17,7 +16,23 @@ export interface AuditEvent {
   requestId?: string;
 }
 
-type AuditClient = Pick<Prisma.TransactionClient, 'auditLog'>;
+/** Prisma 8 transaction (or model map) that can insert an audit row. */
+export interface AuditWriter {
+  AuditLog: {
+    create(data: {
+      actorId: string | null;
+      actorType: AuditActor['type'];
+      actorName: string;
+      actorKey: string | null;
+      action: AuditEvent['action'];
+      entityType: string;
+      entityId: string;
+      beforeState: string | null;
+      afterState: string | null;
+      requestId: string | null;
+    }): Promise<unknown>;
+  };
+}
 
 function serializeState(value: unknown): string | null {
   if (value === undefined || value === null) return null;
@@ -48,22 +63,20 @@ export function actorFromRequest(request: AuthenticatedRequest): AuditActor {
 
 /** Writes an audit event in the same transaction as the mutation it describes. */
 export async function writeAudit(
-  client: AuditClient,
+  tx: AuditWriter,
   actor: AuditActor,
   event: AuditEvent,
 ): Promise<void> {
-  await client.auditLog.create({
-    data: {
-      actorId: actor.type === 'user' ? actor.id : null,
-      actorType: actor.type,
-      actorName: actor.name,
-      actorKey: actor.key ?? null,
-      action: event.action,
-      entityType: event.entityType,
-      entityId: event.entityId,
-      beforeState: serializeState(event.before),
-      afterState: serializeState(event.after),
-      requestId: event.requestId ?? null,
-    },
+  await tx.AuditLog.create({
+    actorId: actor.type === 'user' ? (actor.id ?? null) : null,
+    actorType: actor.type,
+    actorName: actor.name,
+    actorKey: actor.key ?? null,
+    action: event.action,
+    entityType: event.entityType,
+    entityId: event.entityId,
+    beforeState: serializeState(event.before),
+    afterState: serializeState(event.after),
+    requestId: event.requestId ?? null,
   });
 }

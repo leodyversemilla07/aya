@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { prisma } from '@workspace/db';
+import { isUniqueConflict, models, withTransaction } from '@workspace/db';
 import { getServerEnv } from '@workspace/env';
 
 export interface ChatQuotaSnapshot {
@@ -52,18 +52,14 @@ export class ChatQuotaService {
     }
 
     const day = utcDay(now);
-    const record = await prisma.chatUsage.upsert({
-      where: { subject_day: { subject, day } },
-      create: { subject, day, count: 1 },
-      update: { count: { increment: 1 } },
-    });
+    const record = await reserveChatUsage(subject, day);
 
     if (record.count > this.limit) {
       // Keep the stored counter bounded when callers keep retrying.
-      await prisma.chatUsage.updateMany({
-        where: { subject, day, count: { gt: this.limit } },
-        data: { count: this.limit },
-      });
+      const usage = await models();
+      await usage.ChatUsage.where({ subject, day })
+        .where((row: { count: { gt: (value: number) => unknown } }) => row.count.gt(this.limit))
+        .updateAll({ count: this.limit });
 
       return {
         allowed: false,
@@ -91,19 +87,58 @@ export class ChatQuotaService {
 
   async refund(reservation: QuotaReservation): Promise<void> {
     if (this.limit <= 0) return;
-    await prisma.$transaction(async (tx) => {
-      const record = await tx.chatUsage.findUnique({
-        where: { subject_day: reservation },
-      });
+    await withTransaction(async (tx) => {
+      const record = await tx.ChatUsage.where({
+        subject: reservation.subject,
+        day: reservation.day,
+      }).first();
       if (!record) return;
       if (record.count <= 1) {
-        await tx.chatUsage.delete({ where: { id: record.id } });
-      } else {
-        await tx.chatUsage.update({
-          where: { id: record.id },
-          data: { count: { decrement: 1 } },
-        });
+        await tx.ChatUsage.where({ id: record.id }).deleteFirst();
+        return;
       }
+      await tx.ChatUsage.where({ id: record.id }).updateFirst(
+        (row: CountField, tools: SqlTools) => ({
+          count: decrement(row, tools),
+        }),
+      );
     });
   }
+}
+
+type CountField = { count: { returnType: { codecId: string } } };
+type SqlTools = {
+  fns: {
+    raw: (
+      strings: TemplateStringsArray,
+      ...values: unknown[]
+    ) => { returns: (spec: { codecId: string }) => unknown };
+  };
+};
+
+function increment(row: CountField, tools: SqlTools) {
+  return tools.fns.raw`${row.count} + ${1}`.returns({ codecId: row.count.returnType.codecId });
+}
+
+function decrement(row: CountField, tools: SqlTools) {
+  return tools.fns.raw`${row.count} - ${1}`.returns({ codecId: row.count.returnType.codecId });
+}
+
+/** Insert the day's row, or add 1 in the same UPDATE if it already exists. */
+async function reserveChatUsage(subject: string, day: string) {
+  const usage = await models();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const updated = await usage.ChatUsage.where({ subject, day }).updateFirst(
+      (row: CountField, tools: SqlTools) => ({
+        count: increment(row, tools),
+      }),
+    );
+    if (updated) return updated;
+    try {
+      return await usage.ChatUsage.create({ subject, day, count: 1 });
+    } catch (error) {
+      if (!isUniqueConflict(error) || attempt === 4) throw error;
+    }
+  }
+  throw new Error('Could not reserve chat usage.');
 }

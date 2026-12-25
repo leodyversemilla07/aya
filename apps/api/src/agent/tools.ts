@@ -1,4 +1,4 @@
-import { containsIgnoreCase, type Prisma, prisma } from '@workspace/db';
+import { and, contains, models, or } from '@workspace/db';
 import { z } from 'zod';
 import { queryStaffingAlerts } from '../alerts/alert-query';
 import { canonicalizeSkillName, skillNamesMatch } from '../domain/skills';
@@ -7,7 +7,7 @@ import {
   daysBetween,
   isOccupiedAssignment,
   OCCUPIED_ASSIGNMENT_STATUSES,
-  occupiedAssignmentWhere,
+  occupiedAssignment,
   startOfToday,
 } from '../domain/staffing';
 import { ForecastService } from '../forecasting/forecast.service';
@@ -36,22 +36,19 @@ async function resolveClientId(args: {
   clientId?: string;
   clientName?: string;
 }): Promise<string | undefined> {
+  const db = await models();
   if (args.clientId) {
-    const client = await prisma.client.findUnique({
-      where: { id: args.clientId },
-      select: { id: true },
-    });
+    const client = await db.Client.whereUnique({ id: args.clientId }).select('id').first();
     if (!client) throw new Error(`No client found with ID "${args.clientId}".`);
     return client.id;
   }
 
   if (args.clientName) {
     const requestedName = normalize(args.clientName);
-    const candidates = await prisma.client.findMany({
-      where: { name: containsIgnoreCase(args.clientName) },
-      select: { id: true, name: true },
-      orderBy: { name: 'asc' },
-    });
+    const candidates = await db.Client.where((row: any) => contains(row.name, args.clientName!))
+      .select('id', 'name')
+      .orderBy((row: any) => row.name.asc())
+      .all();
 
     if (candidates.length === 0) {
       throw new Error(`No client matched "${args.clientName}".`);
@@ -217,60 +214,62 @@ export const tools = {
 
 async function queryRosterHandler(args: z.infer<typeof schemas.query_roster>) {
   const today = startOfToday();
-  const where: Prisma.DeveloperWhereInput = {};
-  const and: Prisma.DeveloperWhereInput[] = [];
+  const db = await models();
+  let query = db.Developer.orderBy((row: any) => row.name.asc());
 
-  if (args.seniority) where.seniority = args.seniority;
-
-  const activeAssignment = occupiedAssignmentWhere(today);
+  if (args.seniority) query = query.where({ seniority: args.seniority });
 
   const clientId = await resolveClientId({
     clientId: args.clientId ?? undefined,
     clientName: args.currentClient ?? undefined,
   });
   if (clientId) {
-    and.push({ assignments: { some: { ...activeAssignment, clientId } } });
+    query = query.where((developer: any) =>
+      developer.assignments.some((assignment: any) =>
+        and(occupiedAssignment(assignment, today), assignment.clientId.eq(clientId)),
+      ),
+    );
   }
 
   if (args.onBench === true) {
-    and.push({ assignments: { none: activeAssignment } });
+    query = query.where((developer: any) =>
+      developer.assignments.none((assignment: any) => occupiedAssignment(assignment, today)),
+    );
   } else if (args.onBench === false) {
-    and.push({ assignments: { some: activeAssignment } });
+    query = query.where((developer: any) =>
+      developer.assignments.some((assignment: any) => occupiedAssignment(assignment, today)),
+    );
   }
 
   if (args.availableAfter) {
     const availableAfter = parseDate(args.availableAfter, 'availableAfter');
     // A developer is not available after a date if any occupied assignment
     // starts by that date and continues beyond it.
-    and.push({
-      assignments: {
-        none: {
-          status: { in: [...OCCUPIED_ASSIGNMENT_STATUSES] },
-          startDate: { lte: availableAfter },
-          OR: [{ endDate: null }, { endDate: { gt: availableAfter } }],
-        },
-      },
-    });
+    query = query.where((developer: any) =>
+      developer.assignments.none((assignment: any) =>
+        and(
+          assignment.status.in([...OCCUPIED_ASSIGNMENT_STATUSES]),
+          assignment.startDate.lte(availableAfter),
+          or(assignment.endDate.isNull(), assignment.endDate.gt(availableAfter)),
+        ),
+      ),
+    );
   }
 
-  if (and.length > 0) where.AND = and;
-
-  const developers = await prisma.developer.findMany({
-    where,
-    include: {
-      skills: { orderBy: { name: 'asc' } },
-      assignments: {
-        where: activeAssignment,
-        include: { client: true },
-        orderBy: { startDate: 'desc' },
-      },
-      contracts: {
-        where: { status: 'active', endDate: { gte: today } },
-        orderBy: { endDate: 'asc' },
-      },
-    },
-    orderBy: { name: 'asc' },
-  });
+  const developers = await query
+    .include('skills', (skills: any) => skills.orderBy((skill: any) => skill.name.asc()))
+    .include('assignments', (rows: any) =>
+      rows
+        .where((row: any) => occupiedAssignment(row, today))
+        .include('client')
+        .orderBy((row: any) => row.startDate.desc()),
+    )
+    .include('contracts', (rows: any) =>
+      rows
+        .where((row: any) => and(row.status.eq('active'), row.endDate.gte(today)))
+        .orderBy((row: any) => row.endDate.asc()),
+    )
+    .all();
 
   const requiredSkills = [
     ...new Set((args.skills ?? []).map(canonicalizeSkillName).filter(Boolean)),
@@ -313,18 +312,17 @@ async function matchDevelopersHandler(args: z.infer<typeof schemas.match_develop
   ].filter(([canonical]) => canonical.length > 0);
   const industry = args.industry ? normalize(args.industry) : undefined;
 
-  const developers = await prisma.developer.findMany({
-    include: {
-      skills: true,
-      // Keep the full assignment history so industry experience is not limited
-      // to the developer's current client.
-      assignments: {
-        include: { client: true },
-        orderBy: { startDate: 'desc' },
-      },
-      performance: { orderBy: { createdAt: 'desc' }, take: 1 },
-    },
-  });
+  const db = await models();
+  const developers = await db.Developer.include('skills')
+    // Keep the full assignment history so industry experience is not limited
+    // to the developer's current client.
+    .include('assignments', (rows: any) =>
+      rows.include('client').orderBy((row: any) => row.startDate.desc()),
+    )
+    .include('performance', (rows: any) =>
+      rows.orderBy((row: any) => row.createdAt.desc()).limit(1),
+    )
+    .all();
 
   const scored = developers.map((developer) => {
     let score = 0;
@@ -459,24 +457,28 @@ async function getUtilizationHandler(args: z.infer<typeof schemas.get_utilizatio
     clientName: args.clientName ?? undefined,
   });
 
-  const activeAssignment: Prisma.AssignmentWhereInput = {
-    ...occupiedAssignmentWhere(today),
-    ...(clientId ? { clientId } : {}),
-  };
+  const db = await models();
+  let query = db.Developer;
+  if (args.seniority) query = query.where({ seniority: args.seniority });
+  if (clientId) {
+    query = query.where((developer: any) =>
+      developer.assignments.some((assignment: any) =>
+        and(occupiedAssignment(assignment, today), assignment.clientId.eq(clientId)),
+      ),
+    );
+  }
 
-  const where: Prisma.DeveloperWhereInput = {};
-  if (args.seniority) where.seniority = args.seniority;
-  if (clientId) where.assignments = { some: activeAssignment };
-
-  const developers = await prisma.developer.findMany({
-    where,
-    include: {
-      assignments: {
-        where: activeAssignment,
-        include: { client: true },
-      },
-    },
-  });
+  const developers = await query
+    .include('assignments', (rows: any) =>
+      rows
+        .where((row: any) =>
+          clientId
+            ? and(occupiedAssignment(row, today), row.clientId.eq(clientId))
+            : occupiedAssignment(row, today),
+        )
+        .include('client'),
+    )
+    .all();
 
   const total = developers.length;
   const active = developers.filter((developer) => developer.assignments.length > 0).length;
@@ -517,33 +519,33 @@ async function getUtilizationHandler(args: z.infer<typeof schemas.get_utilizatio
 
 async function checkContractsHandler(args: z.infer<typeof schemas.check_contracts>) {
   const today = startOfToday();
-  const where: Prisma.ContractWhereInput = {};
+  const db = await models();
+  let query = db.Contract;
 
-  if (args.status) where.status = args.status;
+  if (args.status) query = query.where({ status: args.status });
 
   const clientId = await resolveClientId({
     clientId: args.clientId ?? undefined,
     clientName: args.clientName ?? undefined,
   });
-  if (clientId) where.clientId = clientId;
+  if (clientId) query = query.where({ clientId });
 
   if (args.expiringWithin !== null && args.expiringWithin !== undefined) {
-    if (!where.status) where.status = { in: ['active', 'renewing'] };
+    if (!args.status) query = query.where((row: any) => row.status.in(['active', 'renewing']));
+    const until = addDays(today, args.expiringWithin);
     // Contracts that have not started yet are not expiring, so the window
     // only covers contracts that are already running.
-    where.startDate = { lte: today };
-    where.endDate = {
-      gte: today,
-      lte: addDays(today, args.expiringWithin),
-    };
+    query = query.where((row: any) =>
+      and(row.startDate.lte(today), row.endDate.gte(today), row.endDate.lte(until)),
+    );
   }
 
-  const contracts = await prisma.contract.findMany({
-    where,
-    include: { developer: true, client: true },
-    orderBy: { endDate: 'asc' },
-    take: 50,
-  });
+  const contracts = await query
+    .include('developer')
+    .include('client')
+    .orderBy((row: any) => row.endDate.asc())
+    .limit(50)
+    .all();
 
   return contracts.map((contract) => {
     const daysUntilExpiry = daysBetween(today, contract.endDate);
@@ -565,32 +567,31 @@ async function checkContractsHandler(args: z.infer<typeof schemas.check_contract
 
 async function getPerformanceHandler(args: z.infer<typeof schemas.get_performance>) {
   const today = startOfToday();
-  const where: Prisma.PerformanceWhereInput = {};
-  const and: Prisma.PerformanceWhereInput[] = [];
+  const db = await models();
+  let query = db.Performance;
 
-  if (args.developerId) and.push({ developerId: args.developerId });
-  if (args.period) and.push({ period: args.period });
+  if (args.developerId) query = query.where({ developerId: args.developerId });
+  if (args.period) query = query.where({ period: args.period });
 
   const clientId = await resolveClientId({
     clientId: args.clientId ?? undefined,
     clientName: args.clientName ?? undefined,
   });
   if (clientId) {
-    const assignments = await prisma.assignment.findMany({
-      where: { ...occupiedAssignmentWhere(today), clientId },
-      select: { developerId: true },
-    });
-    and.push({ developerId: { in: [...new Set(assignments.map((a) => a.developerId))] } });
+    const assignments = await db.Assignment.where((row: any) =>
+      and(occupiedAssignment(row, today), row.clientId.eq(clientId)),
+    )
+      .select('developerId')
+      .all();
+    const developerIds = [...new Set(assignments.map((assignment: any) => assignment.developerId))];
+    query = query.where((row: any) => row.developerId.in(developerIds));
   }
 
-  if (and.length > 0) where.AND = and;
-
-  const performances = await prisma.performance.findMany({
-    where,
-    include: { developer: true },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
+  const performances = await query
+    .include('developer')
+    .orderBy((row: any) => row.createdAt.desc())
+    .limit(50)
+    .all();
 
   return performances.map((performance) => ({
     developerId: performance.developerId,

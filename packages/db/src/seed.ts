@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { prisma } from '@workspace/db';
+import { all, closeDatabase, models, rowCount } from '@workspace/db';
 import dotenv from 'dotenv';
 import { decimalValue } from './decimal.ts';
 
@@ -40,6 +40,7 @@ function assertSafeToSeed() {
 }
 
 async function seed() {
+  const db = await models();
   assertSafeToSeed();
 
   const today = startOfToday();
@@ -49,26 +50,26 @@ async function seed() {
   if (process.env.SEED_RESET_USERS === 'true') {
     // Browser tests need a deterministic first administrator. Audit events
     // are reset with the users because their actor relation is nullable.
-    await prisma.auditLog.deleteMany();
-    await prisma.session.deleteMany();
-    await prisma.account.deleteMany();
-    await prisma.verification.deleteMany();
-    await prisma.user.deleteMany();
+    await db.AuditLog.where(all()).deleteAll();
+    await db.Session.where(all()).deleteAll();
+    await db.Account.where(all()).deleteAll();
+    await db.Verification.where(all()).deleteAll();
+    await db.User.where(all()).deleteAll();
   }
 
   // Business data is reset so the demo stays deterministic. Conversations are
   // intentionally preserved unless SEED_RESET_CONVERSATIONS=true is set.
-  await prisma.performance.deleteMany();
-  await prisma.contract.deleteMany();
-  await prisma.assignment.deleteMany();
-  await prisma.skill.deleteMany();
-  await prisma.contact.deleteMany();
-  await prisma.developer.deleteMany();
-  await prisma.client.deleteMany();
+  await db.Performance.where(all()).deleteAll();
+  await db.Contract.where(all()).deleteAll();
+  await db.Assignment.where(all()).deleteAll();
+  await db.Skill.where(all()).deleteAll();
+  await db.Contact.where(all()).deleteAll();
+  await db.Developer.where(all()).deleteAll();
+  await db.Client.where(all()).deleteAll();
 
   if (process.env.SEED_RESET_CONVERSATIONS === 'true') {
-    await prisma.message.deleteMany();
-    await prisma.conversation.deleteMany();
+    await db.Message.where(all()).deleteAll();
+    await db.Conversation.where(all()).deleteAll();
   }
 
   // ─── Clients ────────────────────────────────────────
@@ -84,7 +85,7 @@ async function seed() {
 
   const clientsByName = new Map<string, { id: string; name: string }>();
   for (const client of clientData) {
-    const created = await prisma.client.create({ data: client });
+    const created = await db.Client.create(client);
     clientsByName.set(created.name, created);
   }
 
@@ -134,7 +135,7 @@ async function seed() {
       clientId: clientId('Groover Delivery'),
     },
   ]) {
-    await prisma.contact.create({ data: contact });
+    await db.Contact.create(contact);
   }
 
   // ─── Developers ─────────────────────────────────────
@@ -291,11 +292,9 @@ async function seed() {
   const developersByName = new Map<string, { id: string; name: string }>();
   for (const developer of developers) {
     const { skills, ...data } = developer;
-    const created = await prisma.developer.create({
-      data: {
-        ...data,
-        skills: { create: skills },
-      },
+    const created = await db.Developer.create({
+      ...data,
+      skills: (rows: any) => rows.create(skills),
     });
     developersByName.set(created.name, created);
   }
@@ -307,9 +306,8 @@ async function seed() {
   };
 
   // Rico is on the bench and has been for 45 days.
-  await prisma.developer.update({
-    where: { id: developerId('Rico Tan') },
-    data: { benchSince: addDays(today, -45) },
+  await db.Developer.whereUnique({ id: developerId('Rico Tan') }).updateFirst({
+    benchSince: addDays(today, -45),
   });
 
   // ─── Assignments ────────────────────────────────────
@@ -384,15 +382,13 @@ async function seed() {
   ];
 
   for (const assignment of assignmentData) {
-    await prisma.assignment.create({
-      data: {
-        developerId: developerId(assignment.devName),
-        clientId: clientId(assignment.clientName),
-        projectName: assignment.projectName,
-        status: 'active',
-        startDate: addMonths(today, -6),
-        endDate: addDays(today, assignment.endInDays),
-      },
+    await db.Assignment.create({
+      developerId: developerId(assignment.devName),
+      clientId: clientId(assignment.clientName),
+      projectName: assignment.projectName,
+      status: 'active',
+      startDate: addMonths(today, -6),
+      endDate: addDays(today, assignment.endInDays),
     });
   }
 
@@ -479,15 +475,13 @@ async function seed() {
   ];
 
   for (const contract of contractData) {
-    await prisma.contract.create({
-      data: {
-        developerId: developerId(contract.devName),
-        clientId: clientId(contract.clientName),
-        startDate: addMonths(today, -6),
-        endDate: addDays(today, contract.endInDays),
-        billingRate: await decimalValue(contract.rate),
-        status: contract.status,
-      },
+    await db.Contract.create({
+      developerId: developerId(contract.devName),
+      clientId: clientId(contract.clientName),
+      startDate: addMonths(today, -6),
+      endDate: addDays(today, contract.endInDays),
+      billingRate: await decimalValue(contract.rate),
+      status: contract.status,
     });
   }
 
@@ -585,26 +579,24 @@ async function seed() {
   ];
 
   for (const performance of performanceData) {
-    await prisma.performance.create({
-      data: {
-        developerId: developerId(performance.devName),
-        period: quarter,
-        velocity: performance.velocity,
-        prMergeTime: performance.prMerge,
-        codeQuality: performance.quality,
-        clientRating: performance.rating,
-        notes: performance.notes,
-      },
+    await db.Performance.create({
+      developerId: developerId(performance.devName),
+      period: quarter,
+      velocity: performance.velocity,
+      prMergeTime: performance.prMerge,
+      codeQuality: performance.quality,
+      clientRating: performance.rating,
+      notes: performance.notes,
     });
   }
 
   const counts = await Promise.all([
-    prisma.client.count(),
-    prisma.developer.count(),
-    prisma.skill.count(),
-    prisma.assignment.count(),
-    prisma.contract.count(),
-    prisma.performance.count(),
+    rowCount(db.Client),
+    rowCount(db.Developer),
+    rowCount(db.Skill),
+    rowCount(db.Assignment),
+    rowCount(db.Contract),
+    rowCount(db.Performance),
   ]);
 
   console.log('Seed complete!');
@@ -621,4 +613,4 @@ seed()
     console.error(error);
     process.exitCode = 1;
   })
-  .finally(() => prisma.close());
+  .finally(() => closeDatabase());

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type Prisma, prisma } from '@workspace/db';
+import { models, rowCount } from '@workspace/db';
 import { z } from 'zod';
 import { type alertDeliveryListQuerySchema, type alertListQuerySchema } from './alert.schemas';
 
@@ -9,19 +9,19 @@ type AlertDeliveryListQuery = z.infer<typeof alertDeliveryListQuerySchema>;
 @Injectable()
 export class AlertService {
   async listAlerts(query: AlertListQuery) {
-    const where: Prisma.StaffingAlertWhereInput = {
-      ...(query.status === 'all' ? {} : { status: query.status }),
-      ...(query.type === 'all' ? {} : { type: query.type }),
-      ...(query.severity === 'all' ? {} : { severity: query.severity }),
-    };
+    const db = await models();
+    let filtered = db.StaffingAlert;
+    if (query.status !== 'all') filtered = filtered.where({ status: query.status });
+    if (query.type !== 'all') filtered = filtered.where({ type: query.type });
+    if (query.severity !== 'all') filtered = filtered.where({ severity: query.severity });
+
     const [alerts, total] = await Promise.all([
-      prisma.staffingAlert.findMany({
-        where,
-        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-        skip: query.offset,
-        take: query.limit,
-      }),
-      prisma.staffingAlert.count({ where }),
+      filtered
+        .orderBy([(row) => row.updatedAt.desc(), (row) => row.id.desc()])
+        .offset(query.offset)
+        .limit(query.limit)
+        .all(),
+      rowCount(filtered),
     ]);
 
     return {
@@ -49,32 +49,30 @@ export class AlertService {
   }
 
   async listDeliveries(query: AlertDeliveryListQuery) {
-    const where: Prisma.AlertDeliveryWhereInput = {
-      ...(query.status === 'all' ? {} : { status: query.status }),
-      ...(query.event === 'all' ? {} : { event: query.event }),
-    };
+    const db = await models();
+    let filtered = db.AlertDelivery;
+    if (query.status !== 'all') filtered = filtered.where({ status: query.status });
+    if (query.event !== 'all') filtered = filtered.where({ event: query.event });
+
     const [deliveries, total] = await Promise.all([
-      prisma.alertDelivery.findMany({
-        where,
-        include: {
-          alert: {
-            select: {
-              id: true,
-              fingerprint: true,
-              type: true,
-              severity: true,
-              status: true,
-              entityType: true,
-              entityId: true,
-              message: true,
-            },
-          },
-        },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip: query.offset,
-        take: query.limit,
-      }),
-      prisma.alertDelivery.count({ where }),
+      filtered
+        .include('alert', (alert) =>
+          alert.select(
+            'id',
+            'fingerprint',
+            'type',
+            'severity',
+            'status',
+            'entityType',
+            'entityId',
+            'message',
+          ),
+        )
+        .orderBy([(row) => row.createdAt.desc(), (row) => row.id.desc()])
+        .offset(query.offset)
+        .limit(query.limit)
+        .all(),
+      rowCount(filtered),
     ]);
 
     return {

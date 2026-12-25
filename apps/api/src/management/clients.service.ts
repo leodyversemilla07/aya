@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { containsIgnoreCase, type Prisma, prisma } from '@workspace/db';
+import { contains, models, or, rowCount, withTransaction } from '@workspace/db';
 import type { z } from 'zod';
 import { type AuditActor, writeAudit } from '../audit/audit';
 import { syncBenchState } from '../domain/bench-state';
-import { occupiedAssignmentWhere, startOfToday } from '../domain/staffing';
+import { occupiedAssignment, startOfToday } from '../domain/staffing';
 import { contractInclude, toContract } from './contracts.mapper';
 import { emptyToNull, rethrowPrismaError } from './management.http';
 import type {
@@ -16,54 +16,55 @@ type ClientListQuery = z.infer<typeof clientListQuerySchema>;
 type ClientCreateInput = z.infer<typeof clientCreateSchema>;
 type ClientUpdateInput = z.infer<typeof clientUpdateSchema>;
 
-const developerSummary = { select: { id: true, name: true, role: true, seniority: true } } as const;
-const clientSummary = { select: { id: true, name: true } } as const;
-
-const clientDetailInclude = {
-  contacts: { orderBy: { name: 'asc' } },
-  assignments: {
-    include: { developer: developerSummary, client: clientSummary },
-    orderBy: { startDate: 'desc' },
-  },
-  contracts: {
-    include: contractInclude,
-    orderBy: { startDate: 'desc' },
-  },
-} satisfies Prisma.ClientInclude;
+function withClientDetail(clients) {
+  return clients
+    .include('contacts', (contacts) => contacts.orderBy((row) => row.name.asc()))
+    .include('assignments', (assignments) =>
+      assignments
+        .include('developer', (developer) => developer.select('id', 'name', 'role', 'seniority'))
+        .include('client', (client) => client.select('id', 'name'))
+        .orderBy((row) => row.startDate.desc()),
+    )
+    .include('contracts', (contracts) =>
+      contractInclude(contracts).orderBy((row) => row.startDate.desc()),
+    );
+}
 
 @Injectable()
 export class ClientsService {
   async list(query: ClientListQuery) {
     const today = startOfToday();
-    const where: Prisma.ClientWhereInput = {};
-    const and: Prisma.ClientWhereInput[] = [];
+    const db = await models();
+    let filtered = db.Client;
 
     if (query.search) {
-      and.push({
-        OR: [
-          { name: containsIgnoreCase(query.search) },
-          { industry: containsIgnoreCase(query.search) },
-        ],
-      });
+      const search = query.search;
+      filtered = filtered.where((row) =>
+        or(contains(row.name, search) as any, contains(row.industry, search) as any),
+      );
     }
-    if (query.industry) where.industry = containsIgnoreCase(query.industry);
-    if (and.length > 0) where.AND = and;
+    if (query.industry) {
+      const industry = query.industry;
+      filtered = filtered.where((row) => contains(row.industry, industry));
+    }
 
     const [total, clients] = await Promise.all([
-      prisma.client.count({ where }),
-      prisma.client.findMany({
-        where,
-        include: {
-          _count: { select: { contacts: true, contracts: true, assignments: true } },
-          assignments: {
-            where: occupiedAssignmentWhere(today),
-            select: { developerId: true },
-          },
-        },
-        orderBy: { name: 'asc' },
-        skip: query.offset,
-        take: query.limit,
-      }),
+      rowCount(filtered),
+      filtered
+        .include('contacts', (rows) => rows.count())
+        .include('contracts', (rows) => rows.count())
+        // The list needs both the assignment total and the occupied rows used
+        // to count distinct active developers. combine keeps them one query.
+        .include('assignments', (rows) =>
+          rows.combine({
+            count: rows.count(),
+            active: rows.where((row) => occupiedAssignment(row, today)).select('developerId'),
+          }),
+        )
+        .orderBy((row) => row.name.asc())
+        .offset(query.offset)
+        .limit(query.limit)
+        .all(),
     ]);
 
     return {
@@ -75,10 +76,10 @@ export class ClientsService {
         name: client.name,
         industry: client.industry,
         logoUrl: client.logoUrl,
-        contactCount: client._count.contacts,
-        contractCount: client._count.contracts,
-        assignmentCount: client._count.assignments,
-        activeDeveloperCount: new Set(client.assignments.map((row) => row.developerId)).size,
+        contactCount: Number(client.contacts),
+        contractCount: Number(client.contracts),
+        assignmentCount: Number(client.assignments.count),
+        activeDeveloperCount: new Set(client.assignments.active.map((row) => row.developerId)).size,
         createdAt: client.createdAt,
         updatedAt: client.updatedAt,
       })),
@@ -86,10 +87,8 @@ export class ClientsService {
   }
 
   async get(id: string): Promise<unknown> {
-    const client = await prisma.client.findUnique({
-      where: { id },
-      include: clientDetailInclude,
-    });
+    const db = await models();
+    const client = await withClientDetail(db.Client.whereUnique({ id })).first();
     if (!client) throw new NotFoundException(`Client "${id}" was not found.`);
     return {
       ...client,
@@ -99,21 +98,20 @@ export class ClientsService {
 
   async create(input: ClientCreateInput, actor: AuditActor, requestId?: string): Promise<unknown> {
     try {
-      const created = await prisma.$transaction(async (tx) => {
-        const client = await tx.client.create({
-          data: {
-            name: input.name,
-            industry: input.industry,
-            logoUrl: emptyToNull(input.logoUrl),
-            contacts: {
-              create: input.contacts.map((contact) => ({
-                name: contact.name,
-                role: contact.role,
-                email: contact.email,
-                phone: emptyToNull(contact.phone),
-              })),
-            },
-          },
+      const created = await withTransaction(async (tx) => {
+        const contactData = input.contacts.map((contact) => ({
+          name: contact.name,
+          role: contact.role,
+          email: contact.email,
+          phone: emptyToNull(contact.phone),
+        }));
+        const client = await tx.Client.create({
+          name: input.name,
+          industry: input.industry,
+          logoUrl: emptyToNull(input.logoUrl),
+          ...(contactData.length > 0
+            ? { contacts: (contacts) => contacts.create(contactData) }
+            : {}),
         });
         await writeAudit(tx, actor, {
           action: 'create',
@@ -136,34 +134,33 @@ export class ClientsService {
     actor: AuditActor,
     requestId?: string,
   ): Promise<unknown> {
-    const existing = await prisma.client.findUnique({
-      where: { id },
-      include: { contacts: true },
-    });
+    const db = await models();
+    const existing = await db.Client.whereUnique({ id }).include('contacts').first();
     if (!existing) throw new NotFoundException(`Client "${id}" was not found.`);
-    const data: Prisma.ClientUpdateInput = {};
+    const data: Record<string, unknown> = {};
 
     if (input.name !== undefined) data.name = input.name;
     if (input.industry !== undefined) data.industry = input.industry;
     if (input.logoUrl !== undefined) data.logoUrl = emptyToNull(input.logoUrl);
 
     try {
-      await prisma.$transaction(async (tx) => {
+      await withTransaction(async (tx) => {
         if (Object.keys(data).length > 0) {
-          await tx.client.update({ where: { id }, data });
+          const updated = await tx.Client.where({ id }).updateFirst(data);
+          if (!updated) throw new Error('Record not found');
         }
         if (input.contacts !== undefined) {
-          await tx.contact.deleteMany({ where: { clientId: id } });
+          await tx.Contact.where({ clientId: id }).deleteAll();
           if (input.contacts.length > 0) {
-            await tx.contact.createMany({
-              data: input.contacts.map((contact) => ({
+            await tx.Contact.createAll(
+              input.contacts.map((contact) => ({
                 clientId: id,
                 name: contact.name,
                 role: contact.role,
                 email: contact.email,
                 phone: emptyToNull(contact.phone),
               })),
-            });
+            );
           }
         }
         await writeAudit(tx, actor, {
@@ -187,27 +184,25 @@ export class ClientsService {
   }
 
   async remove(id: string, actor: AuditActor, requestId?: string) {
-    const existing = await prisma.client.findUnique({
-      where: { id },
-      include: { contacts: true },
-    });
+    const db = await models();
+    const existing = await db.Client.whereUnique({ id }).include('contacts').first();
     if (!existing) throw new NotFoundException(`Client "${id}" was not found.`);
 
     // Deleting a client cascades to its assignments, so the affected
     // developers need their bench state reconciled.
-    const affectedDevelopers = await prisma.assignment.findMany({
-      where: { clientId: id },
-      select: { developerId: true },
-    });
+    const affectedDevelopers = await db.Assignment.where({ clientId: id })
+      .select('developerId')
+      .all();
 
-    const affectedDeveloperIds = [
-      ...new Set(affectedDevelopers.map((assignment) => String(assignment.developerId))),
-    ];
+    const affectedDeveloperIds = new Set<string>(
+      affectedDevelopers.map((assignment) => String(assignment.developerId)),
+    );
 
-    await prisma.$transaction(async (tx) => {
-      await tx.client.delete({ where: { id } });
+    await withTransaction(async (tx) => {
+      const deleted = await tx.Client.where({ id }).deleteFirst();
+      if (!deleted) throw new Error('Record not found');
       for (const developerId of affectedDeveloperIds) {
-        await syncBenchState(tx, developerId as string);
+        await syncBenchState(tx, developerId);
       }
       await writeAudit(tx, actor, {
         action: 'delete',

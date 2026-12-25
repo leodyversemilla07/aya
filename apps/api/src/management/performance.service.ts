@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { type Prisma, prisma } from '@workspace/db';
+import { models, rowCount, withTransaction } from '@workspace/db';
 import type { z } from 'zod';
 import { type AuditActor, writeAudit } from '../audit/audit';
 import { rethrowPrismaError } from './management.http';
@@ -13,13 +13,13 @@ type PerformanceListQuery = z.infer<typeof performanceListQuerySchema>;
 type PerformanceCreateInput = z.infer<typeof performanceCreateSchema>;
 type PerformanceUpdateInput = z.infer<typeof performanceUpdateSchema>;
 
-const performanceInclude = {
-  developer: { select: { id: true, name: true, role: true, seniority: true } },
-} as const;
+function withPerformanceDeveloper(records) {
+  return records.include('developer', (developer) =>
+    developer.select('id', 'name', 'role', 'seniority'),
+  );
+}
 
-type PerformanceRecord = Prisma.PerformanceGetPayload<{ include: typeof performanceInclude }>;
-
-function toPerformance(performance: PerformanceRecord) {
+function toPerformance(performance) {
   return {
     id: performance.id,
     developerId: performance.developerId,
@@ -37,19 +37,18 @@ function toPerformance(performance: PerformanceRecord) {
 @Injectable()
 export class PerformanceService {
   async list(query: PerformanceListQuery) {
-    const where: Prisma.PerformanceWhereInput = {};
-    if (query.developerId) where.developerId = query.developerId;
-    if (query.period) where.period = query.period;
+    const db = await models();
+    let filtered = db.Performance;
+    if (query.developerId) filtered = filtered.where({ developerId: query.developerId });
+    if (query.period) filtered = filtered.where({ period: query.period });
 
     const [total, records] = await Promise.all([
-      prisma.performance.count({ where }),
-      prisma.performance.findMany({
-        where,
-        include: performanceInclude,
-        orderBy: [{ period: 'desc' }, { createdAt: 'desc' }],
-        skip: query.offset,
-        take: query.limit,
-      }),
+      rowCount(filtered),
+      withPerformanceDeveloper(filtered)
+        .orderBy([(row) => row.period.desc(), (row) => row.createdAt.desc()])
+        .offset(query.offset)
+        .limit(query.limit)
+        .all(),
     ]);
 
     return {
@@ -61,10 +60,8 @@ export class PerformanceService {
   }
 
   async get(id: string) {
-    const performance = await prisma.performance.findUnique({
-      where: { id },
-      include: performanceInclude,
-    });
+    const db = await models();
+    const performance = await withPerformanceDeveloper(db.Performance.whereUnique({ id })).first();
     if (!performance) throw new NotFoundException(`Performance record "${id}" was not found.`);
     return toPerformance(performance);
   }
@@ -72,27 +69,28 @@ export class PerformanceService {
   async create(input: PerformanceCreateInput, actor: AuditActor, requestId?: string) {
     await this.ensureDeveloper(input.developerId);
     try {
-      const performance = await prisma.$transaction(async (tx) => {
-        const created = await tx.performance.create({
-          data: {
-            developerId: input.developerId,
-            period: input.period,
-            velocity: input.velocity,
-            prMergeTime: input.prMergeTime,
-            codeQuality: input.codeQuality,
-            clientRating: input.clientRating ?? null,
-            notes: input.notes?.trim() ? input.notes.trim() : null,
-          },
-          include: performanceInclude,
+      const performance = await withTransaction(async (tx) => {
+        const created = await tx.Performance.create({
+          developerId: input.developerId,
+          period: input.period,
+          velocity: input.velocity,
+          prMergeTime: input.prMergeTime,
+          codeQuality: input.codeQuality,
+          clientRating: input.clientRating ?? null,
+          notes: input.notes?.trim() ? input.notes.trim() : null,
         });
+        const loaded = await withPerformanceDeveloper(
+          tx.Performance.whereUnique({ id: created.id }),
+        ).first();
+        if (!loaded) throw new Error('Record not found');
         await writeAudit(tx, actor, {
           action: 'create',
           entityType: 'performance',
           entityId: created.id,
-          after: created,
+          after: loaded,
           requestId,
         });
-        return created;
+        return loaded;
       });
       return toPerformance(performance);
     } catch (error) {
@@ -101,28 +99,31 @@ export class PerformanceService {
   }
 
   async update(id: string, input: PerformanceUpdateInput, actor: AuditActor, requestId?: string) {
-    const existing = await prisma.performance.findUnique({ where: { id } });
+    const db = await models();
+    const existing = await db.Performance.whereUnique({ id }).first();
     if (!existing) throw new NotFoundException(`Performance record "${id}" was not found.`);
 
     if (input.developerId) await this.ensureDeveloper(input.developerId);
 
+    const data: Record<string, unknown> = {};
+    if (input.developerId !== undefined) data.developerId = input.developerId;
+    if (input.period !== undefined) data.period = input.period;
+    if (input.velocity !== undefined) data.velocity = input.velocity;
+    if (input.prMergeTime !== undefined) data.prMergeTime = input.prMergeTime;
+    if (input.codeQuality !== undefined) data.codeQuality = input.codeQuality;
+    if (input.clientRating !== undefined) data.clientRating = input.clientRating;
+    if (input.notes !== undefined) {
+      data.notes = input.notes?.trim() ? input.notes.trim() : null;
+    }
+
     try {
-      const performance = await prisma.$transaction(async (tx) => {
-        const updated = await tx.performance.update({
-          where: { id },
-          data: {
-            ...(input.developerId !== undefined ? { developerId: input.developerId } : {}),
-            ...(input.period !== undefined ? { period: input.period } : {}),
-            ...(input.velocity !== undefined ? { velocity: input.velocity } : {}),
-            ...(input.prMergeTime !== undefined ? { prMergeTime: input.prMergeTime } : {}),
-            ...(input.codeQuality !== undefined ? { codeQuality: input.codeQuality } : {}),
-            ...(input.clientRating !== undefined ? { clientRating: input.clientRating } : {}),
-            ...(input.notes !== undefined
-              ? { notes: input.notes?.trim() ? input.notes.trim() : null }
-              : {}),
-          },
-          include: performanceInclude,
-        });
+      const performance = await withTransaction(async (tx) => {
+        if (Object.keys(data).length > 0) {
+          const updated = await tx.Performance.where({ id }).updateFirst(data);
+          if (!updated) throw new Error('Record not found');
+        }
+        const loaded = await withPerformanceDeveloper(tx.Performance.whereUnique({ id })).first();
+        if (!loaded) throw new Error('Record not found');
         await writeAudit(tx, actor, {
           action: 'update',
           entityType: 'performance',
@@ -131,7 +132,7 @@ export class PerformanceService {
           after: { ...existing, ...input },
           requestId,
         });
-        return updated;
+        return loaded;
       });
       return toPerformance(performance);
     } catch (error) {
@@ -140,12 +141,12 @@ export class PerformanceService {
   }
 
   async remove(id: string, actor: AuditActor, requestId?: string) {
-    const performance = await prisma.performance.findUnique({
-      where: { id },
-    });
+    const db = await models();
+    const performance = await db.Performance.whereUnique({ id }).first();
     if (!performance) throw new NotFoundException(`Performance record "${id}" was not found.`);
-    await prisma.$transaction(async (tx) => {
-      await tx.performance.delete({ where: { id } });
+    await withTransaction(async (tx) => {
+      const deleted = await tx.Performance.where({ id }).deleteFirst();
+      if (!deleted) throw new Error('Record not found');
       await writeAudit(tx, actor, {
         action: 'delete',
         entityType: 'performance',
@@ -158,10 +159,8 @@ export class PerformanceService {
   }
 
   private async ensureDeveloper(developerId: string) {
-    const developer = await prisma.developer.findUnique({
-      where: { id: developerId },
-      select: { id: true },
-    });
+    const db = await models();
+    const developer = await db.Developer.whereUnique({ id: developerId }).select('id').first();
     if (!developer) {
       throw new BadRequestException(`Developer "${developerId}" does not exist.`);
     }

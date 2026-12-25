@@ -1,7 +1,14 @@
 import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { type Prisma, prisma } from '@workspace/db';
+import { and, models, or, rowCount } from '@workspace/db';
 import { executeTool } from './agent/tools';
-import { addDays, occupiedAssignmentWhere, startOfToday } from './domain/staffing';
+import { addDays, occupiedAssignment, startOfToday } from './domain/staffing';
+
+function ownedConversation(conversations, id: string, userId?: string, accessSubject?: string) {
+  const query = conversations.whereUnique({ id });
+  if (userId) return query.where({ userId });
+  if (accessSubject !== undefined) return query.where({ accessSubject });
+  return query;
+}
 
 @Injectable()
 export class AppService {
@@ -22,7 +29,8 @@ export class AppService {
     try {
       // A real model query verifies that the database is reachable and that
       // the expected schema has actually been applied.
-      await prisma.developer.findFirst({ select: { id: true } });
+      const db = await models();
+      await db.Developer.select('id').first();
     } catch {
       throw new ServiceUnavailableException('The database is not ready.');
     }
@@ -37,7 +45,7 @@ export class AppService {
   async getStats() {
     const today = startOfToday();
     const inThirtyDays = addDays(today, 30);
-    const activeAssignment = occupiedAssignmentWhere(today);
+    const db = await models();
 
     const [
       developers,
@@ -49,26 +57,30 @@ export class AppService {
       conversations,
       alerts,
     ] = await Promise.all([
-      prisma.developer.count(),
-      prisma.client.count(),
-      prisma.developer.count({ where: { assignments: { some: activeAssignment } } }),
-      prisma.contract.count({
-        where: { status: 'active', startDate: { lte: today }, endDate: { gte: today } },
-      }),
-      prisma.contract.count({
-        where: {
-          status: { in: ['active', 'renewing'] },
-          startDate: { lte: today },
-          endDate: { gte: today, lte: inThirtyDays },
-        },
-      }),
-      prisma.developer.count({
-        where: {
-          benchSince: { lt: addDays(today, -14) },
-          assignments: { none: activeAssignment },
-        },
-      }),
-      prisma.conversation.count(),
+      rowCount(db.Developer),
+      rowCount(db.Client),
+      rowCount(
+        db.Developer.where((row) =>
+          row.assignments.some((assignment) => occupiedAssignment(assignment, today)),
+        ),
+      ),
+      rowCount(
+        db.Contract.where({ status: 'active' })
+          .where((row) => row.startDate.lte(today))
+          .where((row) => row.endDate.gte(today)),
+      ),
+      rowCount(
+        db.Contract.where((row) => row.status.in(['active', 'renewing']))
+          .where((row) => row.startDate.lte(today))
+          .where((row) => row.endDate.gte(today))
+          .where((row) => row.endDate.lte(inThirtyDays)),
+      ),
+      rowCount(
+        db.Developer.where((row) => row.benchSince.lt(addDays(today, -14))).where((row) =>
+          row.assignments.none((assignment) => occupiedAssignment(assignment, today)),
+        ),
+      ),
+      rowCount(db.Conversation),
       // Reuse the agent's alert logic so the dashboard headline matches the
       // alerts the assistant reports.
       executeTool('get_alerts', { type: 'all' }),
@@ -93,33 +105,39 @@ export class AppService {
   }
 
   async listConversations(userId?: string, accessSubject?: string) {
-    const conversations = await prisma.conversation.findMany({
-      where: userId ? { userId } : accessSubject ? { accessSubject } : undefined,
-      orderBy: { updatedAt: 'desc' },
-      take: 50,
-      include: {
-        messages: {
-          orderBy: { createdAt: 'desc' },
-          take: 10,
-          select: { role: true, content: true, createdAt: true },
-        },
-        _count: { select: { messages: true } },
-      },
-    });
+    const db = await models();
+    let filtered = db.Conversation;
+    if (userId) filtered = filtered.where({ userId });
+    else if (accessSubject) filtered = filtered.where({ accessSubject });
+
+    const conversations = await filtered
+      .include('messages', (messages) =>
+        messages.combine({
+          recent: messages
+            .orderBy((row) => row.createdAt.desc())
+            .limit(10)
+            .select('role', 'content', 'createdAt'),
+          count: messages.count(),
+        }),
+      )
+      .orderBy((row) => row.updatedAt.desc())
+      .limit(50)
+      .all();
 
     return conversations.map((conversation) => {
+      const recent = conversation.messages.recent;
       // Prefer the earliest recent user message so the sidebar preview shows
       // what the conversation was about, not just the latest assistant reply.
       const previewMessage =
-        [...conversation.messages].reverse().find((message) => message.role === 'user') ??
-        conversation.messages.find((message) => message.content.trim().length > 0);
+        [...recent].reverse().find((message) => message.role === 'user') ??
+        recent.find((message) => message.content.trim().length > 0);
 
       return {
         id: conversation.id,
         title: conversation.title?.replace(/\s+/g, ' ').trim() || 'Untitled conversation',
         preview: previewMessage?.content.replace(/\s+/g, ' ').slice(0, 120) ?? '',
-        messageCount: conversation._count.messages,
-        lastMessageAt: conversation.messages[0]?.createdAt ?? conversation.updatedAt,
+        messageCount: Number(conversation.messages.count),
+        lastMessageAt: recent[0]?.createdAt ?? conversation.updatedAt,
         updatedAt: conversation.updatedAt,
       };
     });
@@ -131,48 +149,41 @@ export class AppService {
     userId?: string,
     accessSubject?: string,
   ) {
-    const conversation = await prisma.conversation.findUnique({
-      where: {
-        id,
-        ...(userId ? { userId } : { accessSubject }),
-      },
-      select: { id: true, title: true, createdAt: true, updatedAt: true },
-    });
+    const db = await models();
+    const conversation = await ownedConversation(db.Conversation, id, userId, accessSubject)
+      .select('id', 'title', 'createdAt', 'updatedAt')
+      .first();
 
     if (!conversation) {
       throw new NotFoundException(`Conversation "${id}" was not found.`);
     }
 
     const limit = options.limit ?? 100;
-    const messageWhere: Prisma.MessageWhereInput = {
-      conversationId: id,
-      role: { in: ['user', 'assistant'] },
-      content: { not: '' },
-    };
+    let messages = db.Message.where({ conversationId: id })
+      .where((row) => row.role.in(['user', 'assistant']))
+      .where((row) => row.content.neq(''));
 
     if (options.before) {
-      const cursor = await prisma.message.findUnique({
-        where: { id: options.before },
-        select: { createdAt: true, id: true, conversationId: true },
-      });
+      const cursor = await db.Message.whereUnique({ id: options.before })
+        .select('createdAt', 'id', 'conversationId')
+        .first();
       if (!cursor || cursor.conversationId !== id) {
         throw new NotFoundException(`Message "${options.before}" was not found.`);
       }
-      messageWhere.AND = [
-        {
-          OR: [
-            { createdAt: { lt: cursor.createdAt } },
-            { createdAt: cursor.createdAt, id: { lt: cursor.id } },
-          ],
-        },
-      ];
+      const cursorCreatedAt = cursor.createdAt;
+      const cursorId = cursor.id;
+      messages = messages.where((row) =>
+        or(
+          row.createdAt.lt(cursorCreatedAt),
+          and(row.createdAt.eq(cursorCreatedAt), row.id.lt(cursorId)),
+        ),
+      );
     }
 
-    const storedMessages = await prisma.message.findMany({
-      where: messageWhere,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: limit + 1,
-    });
+    const storedMessages = await messages
+      .orderBy([(row) => row.createdAt.desc(), (row) => row.id.desc()])
+      .limit(limit + 1)
+      .all();
     const hasMore = storedMessages.length > limit;
     const page = storedMessages.slice(0, limit);
     const nextCursor = hasMore ? (page[page.length - 1]?.id ?? null) : null;
@@ -197,18 +208,16 @@ export class AppService {
   }
 
   async deleteConversation(id: string, userId?: string, accessSubject?: string) {
-    const conversation = await prisma.conversation.findUnique({
-      where: { id, ...(userId ? { userId } : { accessSubject }) },
-      select: { id: true },
-    });
+    const db = await models();
+    const conversation = await ownedConversation(db.Conversation, id, userId, accessSubject)
+      .select('id')
+      .first();
 
     if (!conversation) {
       throw new NotFoundException(`Conversation "${id}" was not found.`);
     }
 
-    await prisma.conversation.delete({
-      where: { id },
-    });
+    await db.Conversation.where({ id }).deleteFirst();
     return { deleted: true, id };
   }
 }
