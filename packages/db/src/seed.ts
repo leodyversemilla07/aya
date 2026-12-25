@@ -21,6 +21,12 @@ function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * DAY_MS);
 }
 
+function addMonths(date: Date, months: number): Date {
+  const result = new Date(date);
+  result.setUTCMonth(result.getUTCMonth() + months);
+  return result;
+}
+
 function currentQuarter(date: Date): string {
   return `${date.getUTCFullYear()}-Q${Math.floor(date.getUTCMonth() / 3) + 1}`;
 }
@@ -41,13 +47,17 @@ async function seed() {
   console.log(`Seeding Aya demo data for ${today.toISOString().slice(0, 10)}...`);
 
   if (process.env.SEED_RESET_USERS === 'true') {
-    await prisma.user.deleteMany();
+    // Browser tests need a deterministic first administrator. Audit events
+    // are reset with the users because their actor relation is nullable.
+    await prisma.auditLog.deleteMany();
     await prisma.session.deleteMany();
     await prisma.account.deleteMany();
     await prisma.verification.deleteMany();
     await prisma.user.deleteMany();
   }
 
+  // Business data is reset so the demo stays deterministic. Conversations are
+  // intentionally preserved unless SEED_RESET_CONVERSATIONS=true is set.
   await prisma.performance.deleteMany();
   await prisma.contract.deleteMany();
   await prisma.assignment.deleteMany();
@@ -86,192 +96,303 @@ async function seed() {
 
   // ─── Contacts ───────────────────────────────────────
 
-  const contactData = [
+  for (const contact of [
     {
-      name: 'Reyes, Maria',
-      role: 'Account Manager',
-      email: 'mreyes@unionbank.ph',
-      phone: '+63 2 8988-8888',
-      client: 'UnionBank',
+      name: 'Maria Santos',
+      role: 'VP Digital',
+      email: 'maria@unionbank.ph',
+      clientId: clientId('UnionBank'),
     },
     {
-      name: 'Santos, Jose',
-      role: 'Operations Lead',
-      email: 'jsantos@ayalamalls.ph',
-      phone: '+63 2 7777-7777',
-      client: 'Ayala Malls',
+      name: 'Juan Reyes',
+      role: 'Tech Lead',
+      email: 'juan@ayalamalls.com.ph',
+      clientId: clientId('Ayala Malls'),
     },
     {
-      name: 'Lim, Grace',
-      role: 'Procurement Officer',
-      email: 'glim@robinsonsland.ph',
-      phone: '+63 2 398-3734',
-      client: 'Robinsons Land',
+      name: 'Carla Lim',
+      role: 'CTO',
+      email: 'carla@robinsons.com',
+      clientId: clientId('Robinsons Land'),
     },
     {
-      name: 'Cruz, Pedro',
-      role: 'Branch Manager',
-      email: 'pcruz@metrobank.ph',
-      phone: '+63 2 898-8000',
-      client: 'Metrobank',
+      name: 'Antonio Cruz',
+      role: 'Product Manager',
+      email: 'antonio@metrobank.com.ph',
+      clientId: clientId('Metrobank'),
     },
     {
-      name: 'Lim, Kendrick',
-      role: 'Integration Lead',
-      email: 'klim@paymongo.ph',
-      phone: '+63 2 8822-2222',
-      client: 'PayMongo',
+      name: 'Liza Fernandez',
+      role: 'Engineering Manager',
+      email: 'liza@paymongo.com',
+      clientId: clientId('PayMongo'),
     },
     {
-      name: 'Del Rosario, Ana',
-      role: 'Logistics Coordinator',
-      email: 'adelrosario@groover.ph',
-      phone: '+63 2 555-5555',
-      client: 'Groover Delivery',
+      name: 'Marco Villanueva',
+      role: 'Head of Platform',
+      email: 'marco@groover.ph',
+      clientId: clientId('Groover Delivery'),
     },
-  ];
-
-  for (const contact of contactData) {
-    const { client: clientName, ...rest } = contact as any;
-    await prisma.contact.create({
-      data: { ...rest, clientId: clientId(clientName) },
-    });
+  ]) {
+    await prisma.contact.create({ data: contact });
   }
 
   // ─── Developers ─────────────────────────────────────
 
-  const developerData = [
+  const developers = [
     {
-      name: 'Alicia Reyes',
-      email: 'areyes@aya.ph',
-      role: 'developer',
+      name: 'Juan Dela Cruz',
+      email: 'juan.dc@whitecloak.com',
+      role: 'Software Engineer',
       seniority: 'senior',
-      avatarUrl: null,
-      benchSince: null,
       skills: [
-        { name: 'TypeScript', level: 'expert', yearsExp: 8 },
-        { name: 'React', level: 'expert', yearsExp: 7 },
-        { name: 'Node.js', level: 'advanced', yearsExp: 6 },
+        { name: 'React', level: 'expert', yearsExp: 5 },
+        { name: 'TypeScript', level: 'expert', yearsExp: 4 },
+        { name: 'Node.js', level: 'advanced', yearsExp: 3 },
+        { name: 'Next.js', level: 'advanced', yearsExp: 3 },
       ],
     },
     {
-      name: 'Ben Santos',
-      email: 'bsantos@aya.ph',
-      role: 'developer',
+      name: 'Maria Santos',
+      email: 'maria.s@whitecloak.com',
+      role: 'Software Engineer',
+      seniority: 'senior',
+      skills: [
+        { name: 'Flutter', level: 'expert', yearsExp: 4 },
+        { name: 'Dart', level: 'expert', yearsExp: 4 },
+        { name: 'Firebase', level: 'advanced', yearsExp: 3 },
+        { name: 'React Native', level: 'intermediate', yearsExp: 2 },
+      ],
+    },
+    {
+      name: 'Pedro Reyes',
+      email: 'pedro.r@whitecloak.com',
+      role: 'Software Engineer',
       seniority: 'mid',
-      avatarUrl: null,
-      benchSince: addDays(today, -14),
       skills: [
-        { name: 'Python', level: 'advanced', yearsExp: 5 },
-        { name: 'PostgreSQL', level: 'intermediate', yearsExp: 4 },
-        { name: 'AWS', level: 'intermediate', yearsExp: 3 },
+        { name: 'React', level: 'advanced', yearsExp: 3 },
+        { name: 'JavaScript', level: 'advanced', yearsExp: 4 },
+        { name: 'CSS', level: 'advanced', yearsExp: 4 },
+        { name: 'Figma', level: 'intermediate', yearsExp: 2 },
       ],
     },
     {
-      name: 'Carmen Lim',
-      email: 'clim@aya.ph',
-      role: 'developer',
-      seniority: 'junior',
-      avatarUrl: null,
-      benchSince: null,
-      skills: [{ name: 'JavaScript', level: 'intermediate', yearsExp: 2 }],
-    },
-    {
-      name: 'Diego Cruz',
-      email: 'dcruz@aya.ph',
-      role: 'developer',
-      seniority: 'lead',
-      avatarUrl: null,
-      benchSince: null,
-      skills: [
-        { name: 'System Design', level: 'expert', yearsExp: 12 },
-        { name: 'TypeScript', level: 'expert', yearsExp: 10 },
-      ],
-    },
-    {
-      name: 'Elena Del Rosario',
-      email: 'edelrosario@aya.ph',
-      role: 'developer',
+      name: 'Ana Garcia',
+      email: 'ana.g@whitecloak.com',
+      role: 'Software Engineer',
       seniority: 'senior',
-      avatarUrl: null,
-      benchSince: addDays(today, -45),
       skills: [
-        { name: 'React Native', level: 'advanced', yearsExp: 6 },
-        { name: 'Firebase', level: 'intermediate', yearsExp: 5 },
+        { name: 'Node.js', level: 'expert', yearsExp: 5 },
+        { name: 'NestJS', level: 'expert', yearsExp: 3 },
+        { name: 'PostgreSQL', level: 'advanced', yearsExp: 4 },
+        { name: 'Docker', level: 'advanced', yearsExp: 3 },
+        { name: 'AWS', level: 'intermediate', yearsExp: 2 },
+      ],
+    },
+    {
+      name: 'Carlos Mendoza',
+      email: 'carlos.m@whitecloak.com',
+      role: 'Software Engineer',
+      seniority: 'lead',
+      skills: [
+        { name: 'Java', level: 'expert', yearsExp: 7 },
+        { name: 'Spring Boot', level: 'expert', yearsExp: 5 },
+        { name: 'Kotlin', level: 'advanced', yearsExp: 3 },
+        { name: 'Kubernetes', level: 'advanced', yearsExp: 3 },
+        { name: 'AWS', level: 'advanced', yearsExp: 4 },
+      ],
+    },
+    {
+      name: 'Bea Villanueva',
+      email: 'bea.v@whitecloak.com',
+      role: 'Software Engineer',
+      seniority: 'mid',
+      skills: [
+        { name: 'React', level: 'advanced', yearsExp: 3 },
+        { name: 'TypeScript', level: 'advanced', yearsExp: 2 },
+        { name: 'Tailwind', level: 'advanced', yearsExp: 2 },
+        { name: 'Next.js', level: 'intermediate', yearsExp: 1 },
+      ],
+    },
+    {
+      name: 'Rico Tan',
+      email: 'rico.t@whitecloak.com',
+      role: 'Software Engineer',
+      seniority: 'junior',
+      skills: [
+        { name: 'React', level: 'intermediate', yearsExp: 1 },
+        { name: 'JavaScript', level: 'intermediate', yearsExp: 2 },
+        { name: 'HTML/CSS', level: 'advanced', yearsExp: 3 },
+      ],
+    },
+    {
+      name: 'Diana Lopez',
+      email: 'diana.l@whitecloak.com',
+      role: 'Software Engineer',
+      seniority: 'senior',
+      skills: [
+        { name: 'Swift', level: 'expert', yearsExp: 5 },
+        { name: 'iOS', level: 'expert', yearsExp: 5 },
+        { name: 'Objective-C', level: 'advanced', yearsExp: 4 },
+        { name: 'React Native', level: 'intermediate', yearsExp: 1 },
+      ],
+    },
+    {
+      name: 'Miguel Aquino',
+      email: 'miguel.a@whitecloak.com',
+      role: 'DevOps Engineer',
+      seniority: 'senior',
+      skills: [
+        { name: 'Docker', level: 'expert', yearsExp: 5 },
+        { name: 'Kubernetes', level: 'expert', yearsExp: 4 },
+        { name: 'AWS', level: 'expert', yearsExp: 5 },
+        { name: 'Terraform', level: 'advanced', yearsExp: 3 },
+        { name: 'CI/CD', level: 'expert', yearsExp: 4 },
+      ],
+    },
+    {
+      name: 'Katrina Ramos',
+      email: 'katrina.r@whitecloak.com',
+      role: 'QA Engineer',
+      seniority: 'mid',
+      skills: [
+        { name: 'Selenium', level: 'advanced', yearsExp: 3 },
+        { name: 'Cypress', level: 'advanced', yearsExp: 2 },
+        { name: 'Postman', level: 'expert', yearsExp: 4 },
+        { name: 'Jest', level: 'advanced', yearsExp: 3 },
+      ],
+    },
+    {
+      name: 'Jerome Bautista',
+      email: 'jerome.b@whitecloak.com',
+      role: 'Software Engineer',
+      seniority: 'mid',
+      skills: [
+        { name: 'Flutter', level: 'advanced', yearsExp: 2 },
+        { name: 'Dart', level: 'advanced', yearsExp: 2 },
+        { name: 'Firebase', level: 'intermediate', yearsExp: 1 },
+        { name: 'REST API', level: 'advanced', yearsExp: 3 },
+      ],
+    },
+    {
+      name: 'Patricia Chua',
+      email: 'patricia.c@whitecloak.com',
+      role: 'UI/UX Designer',
+      seniority: 'senior',
+      skills: [
+        { name: 'Figma', level: 'expert', yearsExp: 5 },
+        { name: 'UI Design', level: 'expert', yearsExp: 6 },
+        { name: 'UX Research', level: 'advanced', yearsExp: 4 },
+        { name: 'Prototyping', level: 'expert', yearsExp: 5 },
       ],
     },
   ];
 
-  const developerIdByName = new Map<string, string>();
-
-  for (const dev of developerData) {
-    const { skills: devSkills, ...rest } = dev as any;
+  const developersByName = new Map<string, { id: string; name: string }>();
+  for (const developer of developers) {
+    const { skills, ...data } = developer;
     const created = await prisma.developer.create({
-      data: { ...rest, skills: { create: devSkills } },
+      data: {
+        ...data,
+        skills: { create: skills },
+      },
     });
-    console.log(`Created developer ${created.name} with ${devSkills.length} skills.`);
-    developerIdByName.set(created.name, created.id);
+    developersByName.set(created.name, created);
   }
+
+  const developerId = (name: string): string => {
+    const developer = developersByName.get(name);
+    if (!developer) throw new Error(`Unknown developer in seed data: ${name}`);
+    return developer.id;
+  };
+
+  // Rico is on the bench and has been for 45 days.
+  await prisma.developer.update({
+    where: { id: developerId('Rico Tan') },
+    data: { benchSince: addDays(today, -45) },
+  });
 
   // ─── Assignments ────────────────────────────────────
 
   const assignmentData = [
     {
-      projectName: 'UnionBank Core Migration',
-      status: 'active',
-      startDate: addDays(today, -60),
-      endDate: addDays(today, 120),
-      developer: 'Alicia Reyes',
-      client: 'UnionBank',
+      devName: 'Juan Dela Cruz',
+      clientName: 'UnionBank',
+      projectName: 'UnionBank Online v3',
+      endInDays: 90,
     },
     {
-      projectName: 'Ayala Malls Loyalty App',
-      status: 'active',
-      startDate: addDays(today, -30),
-      endDate: addDays(today, 90),
-      developer: 'Ben Santos',
-      client: 'Ayala Malls',
+      devName: 'Maria Santos',
+      clientName: 'Ayala Malls',
+      projectName: 'Pasyal Loyalty App',
+      endInDays: 150,
     },
     {
-      projectName: 'Robinsons Land ETL',
-      status: 'transition',
-      startDate: addDays(today, -15),
-      endDate: addDays(today, 45),
-      developer: 'Carmen Lim',
-      client: 'Robinsons Land',
+      devName: 'Pedro Reyes',
+      clientName: 'Ayala Malls',
+      projectName: 'Pasyal Loyalty App',
+      endInDays: 60,
     },
     {
-      projectName: 'Metrobank API Gateway',
-      status: 'active',
-      startDate: addDays(today, -90),
-      endDate: addDays(today, 365),
-      developer: 'Diego Cruz',
-      client: 'Metrobank',
+      devName: 'Ana Garcia',
+      clientName: 'UnionBank',
+      projectName: 'UnionBank Portal',
+      endInDays: 210,
     },
     {
-      projectName: 'PayMongo Webhooks',
-      status: 'completed',
-      startDate: addDays(today, -120),
-      endDate: addDays(today, -30),
-      developer: 'Alicia Reyes',
-      client: 'PayMongo',
+      devName: 'Carlos Mendoza',
+      clientName: 'Robinsons Land',
+      projectName: 'Robinsons Hotels App',
+      endInDays: 120,
     },
     {
-      projectName: 'Groover Fleet Tracking',
-      status: 'active',
-      startDate: addDays(today, -7),
-      endDate: addDays(today, 60),
-      developer: 'Elena Del Rosario',
-      client: 'Groover Delivery',
+      devName: 'Bea Villanueva',
+      clientName: 'Robinsons Land',
+      projectName: 'Robinsons Hotels App',
+      endInDays: 45,
+    },
+    {
+      devName: 'Diana Lopez',
+      clientName: 'Groover Delivery',
+      projectName: 'Groover iOS App',
+      endInDays: 180,
+    },
+    {
+      devName: 'Miguel Aquino',
+      clientName: 'UnionBank',
+      projectName: 'UnionBank Infra',
+      endInDays: 240,
+    },
+    {
+      devName: 'Katrina Ramos',
+      clientName: 'Robinsons Land',
+      projectName: 'Robinsons Hotels QA',
+      endInDays: 30,
+    },
+    {
+      devName: 'Jerome Bautista',
+      clientName: 'PayMongo',
+      projectName: 'PayMongo Dashboard',
+      endInDays: 75,
+    },
+    {
+      devName: 'Patricia Chua',
+      clientName: 'Metrobank',
+      projectName: 'Metrobank App Design',
+      endInDays: 100,
     },
   ];
 
   for (const assignment of assignmentData) {
-    const { developer: developerName, client: clientName, ...rest } = assignment as any;
-    const devId = developerIdByName.get(developerName);
-    if (!devId) throw new Error(`Unknown developer in seed assignment: ${developerName}`);
     await prisma.assignment.create({
-      data: { ...rest, developerId: devId, clientId: clientId(clientName) },
+      data: {
+        developerId: developerId(assignment.devName),
+        clientId: clientId(assignment.clientName),
+        projectName: assignment.projectName,
+        status: 'active',
+        startDate: addMonths(today, -6),
+        endDate: addDays(today, assignment.endInDays),
+      },
     });
   }
 
@@ -279,65 +400,93 @@ async function seed() {
 
   const contractData = [
     {
-      startDate: addDays(today, -60),
-      endDate: addDays(today, 120),
-      billingRate: '150000',
+      devName: 'Juan Dela Cruz',
+      clientName: 'UnionBank',
+      rate: 180_000,
+      endInDays: 10,
       status: 'active',
-      developer: 'Alicia Reyes',
-      client: 'UnionBank',
     },
     {
-      startDate: addDays(today, -30),
-      endDate: addDays(today, 90),
-      billingRate: '120000',
+      devName: 'Maria Santos',
+      clientName: 'Ayala Malls',
+      rate: 170_000,
+      endInDays: 120,
       status: 'active',
-      developer: 'Ben Santos',
-      client: 'Ayala Malls',
     },
     {
-      startDate: addDays(today, -15),
-      endDate: addDays(today, 45),
-      billingRate: '90000',
-      status: 'transition',
-      developer: 'Carmen Lim',
-      client: 'Robinsons Land',
-    },
-    {
-      startDate: addDays(today, -90),
-      endDate: addDays(today, 365),
-      billingRate: '180000',
+      devName: 'Pedro Reyes',
+      clientName: 'Ayala Malls',
+      rate: 120_000,
+      endInDays: 60,
       status: 'active',
-      developer: 'Diego Cruz',
-      client: 'Metrobank',
     },
     {
-      startDate: addDays(today, -120),
-      endDate: addDays(today, -30),
-      billingRate: '140000',
-      status: 'completed',
-      developer: 'Alicia Reyes',
-      client: 'PayMongo',
-    },
-    {
-      startDate: addDays(today, -7),
-      endDate: addDays(today, 60),
-      billingRate: '110000',
+      devName: 'Ana Garcia',
+      clientName: 'UnionBank',
+      rate: 190_000,
+      endInDays: 200,
       status: 'active',
-      developer: 'Elena Del Rosario',
-      client: 'Groover Delivery',
+    },
+    {
+      devName: 'Carlos Mendoza',
+      clientName: 'Robinsons Land',
+      rate: 220_000,
+      endInDays: 150,
+      status: 'active',
+    },
+    {
+      devName: 'Bea Villanueva',
+      clientName: 'Robinsons Land',
+      rate: 130_000,
+      endInDays: 5,
+      status: 'renewing',
+    },
+    {
+      devName: 'Diana Lopez',
+      clientName: 'Groover Delivery',
+      rate: 175_000,
+      endInDays: 90,
+      status: 'active',
+    },
+    {
+      devName: 'Miguel Aquino',
+      clientName: 'UnionBank',
+      rate: 200_000,
+      endInDays: 180,
+      status: 'active',
+    },
+    {
+      devName: 'Katrina Ramos',
+      clientName: 'Robinsons Land',
+      rate: 110_000,
+      endInDays: -30,
+      status: 'expired',
+    },
+    {
+      devName: 'Jerome Bautista',
+      clientName: 'PayMongo',
+      rate: 125_000,
+      endInDays: 25,
+      status: 'active',
+    },
+    {
+      devName: 'Patricia Chua',
+      clientName: 'Metrobank',
+      rate: 160_000,
+      endInDays: 300,
+      status: 'active',
     },
   ];
 
   for (const contract of contractData) {
-    const { developer: developerName, client: clientName, billingRate, ...rest } = contract;
-    const devId = developerIdByName.get(developerName);
-    if (!devId) throw new Error(`Unknown developer in seed contract: ${developerName}`);
     await prisma.contract.create({
       data: {
-        ...rest,
-        billingRate: await decimalValue(billingRate),
-        developerId: devId,
-        clientId: clientId(clientName),
+        developerId: developerId(contract.devName),
+        clientId: clientId(contract.clientName),
+        startDate: addMonths(today, -6),
+        endDate: addDays(today, contract.endInDays),
+        billingRate: await decimalValue(contract.rate),
+        status: contract.status,
       },
     });
   }
@@ -346,62 +495,108 @@ async function seed() {
 
   const performanceData = [
     {
-      period: quarter,
-      velocity: 24,
-      prMergeTime: 2.5,
-      codeQuality: 88,
-      clientRating: 4.5,
-      notes: null,
-      developer: 'Alicia Reyes',
+      devName: 'Juan Dela Cruz',
+      velocity: 38,
+      prMerge: 1.1,
+      quality: 92,
+      rating: 4.5,
+      notes: 'Strong delivery and code review habits.',
     },
     {
-      period: quarter,
-      velocity: 18,
-      prMergeTime: 4.0,
-      codeQuality: 72,
-      clientRating: 3.8,
-      notes: null,
-      developer: 'Ben Santos',
+      devName: 'Maria Santos',
+      velocity: 34,
+      prMerge: 1.3,
+      quality: 88,
+      rating: 4.2,
+      notes: 'Reliable mobile delivery.',
     },
     {
-      period: quarter,
-      velocity: 12,
-      prMergeTime: 6.0,
-      codeQuality: 65,
-      clientRating: 3.0,
-      notes: null,
-      developer: 'Carmen Lim',
+      devName: 'Pedro Reyes',
+      velocity: 28,
+      prMerge: 1.8,
+      quality: 82,
+      rating: 3.8,
+      notes: 'Solid contributor; growing into larger features.',
     },
     {
-      period: quarter,
+      devName: 'Ana Garcia',
+      velocity: 36,
+      prMerge: 0.9,
+      quality: 95,
+      rating: 4.7,
+      notes: 'Excellent backend quality and velocity.',
+    },
+    {
+      devName: 'Carlos Mendoza',
+      velocity: 40,
+      prMerge: 1.0,
+      quality: 91,
+      rating: 4.6,
+      notes: 'Strong technical lead for the account.',
+    },
+    {
+      devName: 'Bea Villanueva',
       velocity: 30,
-      prMergeTime: 1.5,
-      codeQuality: 92,
-      clientRating: 4.8,
-      notes: null,
-      developer: 'Diego Cruz',
+      prMerge: 1.5,
+      quality: 85,
+      rating: 4.0,
+      notes: 'Consistent frontend delivery.',
     },
     {
-      period: quarter,
-      velocity: 15,
-      prMergeTime: 5.0,
-      codeQuality: 70,
-      clientRating: null,
-      notes: null,
-      developer: 'Elena Del Rosario',
+      devName: 'Diana Lopez',
+      velocity: 32,
+      prMerge: 1.4,
+      quality: 89,
+      rating: 4.3,
+      notes: 'Strong iOS ownership.',
+    },
+    {
+      devName: 'Miguel Aquino',
+      velocity: 0,
+      prMerge: 0.5,
+      quality: 94,
+      rating: 4.8,
+      notes: 'Platform work measured outside sprint velocity.',
+    },
+    {
+      devName: 'Katrina Ramos',
+      velocity: 0,
+      prMerge: 1.2,
+      quality: 90,
+      rating: 4.1,
+      notes: 'QA automation and release support.',
+    },
+    {
+      devName: 'Jerome Bautista',
+      velocity: 26,
+      prMerge: 2.0,
+      quality: 78,
+      rating: 3.5,
+      notes: 'Needs support on test coverage and review turnaround.',
+    },
+    {
+      devName: 'Patricia Chua',
+      velocity: 0,
+      prMerge: 0,
+      quality: 93,
+      rating: 4.4,
+      notes: 'Design work measured by milestone delivery.',
     },
   ];
 
-  for (const perf of performanceData) {
-    const { developer: developerName, ...rest } = perf as any;
-    const devId = developerIdByName.get(developerName);
-    if (!devId) throw new Error(`Unknown developer in seed performance: ${developerName}`);
+  for (const performance of performanceData) {
     await prisma.performance.create({
-      data: { ...rest, developerId: devId },
+      data: {
+        developerId: developerId(performance.devName),
+        period: quarter,
+        velocity: performance.velocity,
+        prMergeTime: performance.prMerge,
+        codeQuality: performance.quality,
+        clientRating: performance.rating,
+        notes: performance.notes,
+      },
     });
   }
-
-  // ─── Summary ────────────────────────────────────────
 
   const counts = await Promise.all([
     prisma.client.count(),
@@ -412,15 +607,18 @@ async function seed() {
     prisma.performance.count(),
   ]);
 
-  console.log(
-    `Seed complete: ${counts[0]} clients, ${counts[1]} developers, ${counts[2]} skills, ` +
-      `${counts[3]} assignments, ${counts[4]} contracts, ${counts[5]} performance records.`,
-  );
+  console.log('Seed complete!');
+  console.log(`  - ${counts[0]} clients`);
+  console.log(`  - ${counts[1]} developers`);
+  console.log(`  - ${counts[2]} skills`);
+  console.log(`  - ${counts[3]} assignments`);
+  console.log(`  - ${counts[4]} contracts`);
+  console.log(`  - ${counts[5]} performance records (${quarter})`);
 }
 
 seed()
   .catch((error) => {
-    console.error('Seed failed:', error);
-    process.exit(1);
+    console.error(error);
+    process.exitCode = 1;
   })
-  .finally(() => void prisma.close());
+  .finally(() => prisma.close());

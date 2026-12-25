@@ -182,16 +182,20 @@ export const prisma = new Proxy(
           return run(c as any);
         };
       }
-      const mappedName: string = (() => {
-        switch (name) {
-          case '$transaction':
-            return 'transaction';
-          case '$disconnect':
-            return 'close';
-          default:
-            return name;
-        }
-      })();
+      if (name === '$transaction') {
+        return (fn: any, options?: any) => {
+          const run = (client: any) => {
+            if (typeof fn !== 'function') return Promise.all(fn);
+            return client.transaction(
+              async (tx: any) => fn(facadeFor(tx)),
+              transactionOptions(options),
+            );
+          };
+          const c = getClient();
+          return typeof c.then === 'function' ? c.then(run) : run(c);
+        };
+      }
+      const mappedName = name === '$disconnect' ? 'close' : name;
       return (...args: any[]) => {
         const c = getClient();
         if (typeof c.then === 'function') {
@@ -235,6 +239,85 @@ export type WorkerLease = Models.WorkerLease;
 const PrismaModelNames: Record<string, true> = {};
 for (const rootName of Object.keys(contractRoots)) {
   PrismaModelNames[rootName.toLowerCase()] = true;
+}
+
+function ormOf(handle: any): any {
+  const orm = handle?.orm;
+  if (isPostgres && orm?.public) return orm.public;
+  return orm;
+}
+
+function resolveModel(orm: any, name: string): any {
+  const modelKey = modelNameMap[name.toLowerCase()];
+  if (!modelKey) throw new Error(`Unknown model: ${name}`);
+  let model = orm?.[modelKey];
+  if (!model) model = orm?.[name];
+  if (!model) model = orm?.[name.charAt(0).toUpperCase() + name.slice(1)];
+  if (!model && orm) {
+    for (const rootName of Object.keys(contractRoots)) {
+      if (rootName.toLowerCase() === name.toLowerCase()) {
+        model = orm[rootName];
+        break;
+      }
+    }
+  }
+  if (!model) throw new Error(`Model "${name}" not found in ORM`);
+  return model;
+}
+
+function transactionOptions(options: any): any {
+  if (!options || typeof options !== 'object') return undefined;
+  const mapped: { isolationLevel?: string; timeout?: number } = {};
+  if (options.isolationLevel) mapped.isolationLevel = options.isolationLevel;
+  if (options.timeout != null) mapped.timeout = options.timeout;
+  return Object.keys(mapped).length > 0 ? mapped : undefined;
+}
+
+/** Prisma 7-shaped client over a Prisma 8 client or transaction. */
+function facadeFor(handle: any): any {
+  return new Proxy(
+    {},
+    {
+      get(_target, name: string | symbol) {
+        if (typeof name !== 'string') return undefined;
+        if (name.toLowerCase() in PrismaModelNames) {
+          return new Proxy(
+            {},
+            {
+              get(_model, methodName: string | symbol) {
+                if (typeof methodName !== 'string') return undefined;
+                return (...args: any[]) => {
+                  const model = resolveModel(ormOf(handle), name);
+                  return wrapModel(model)[methodName](...args);
+                };
+              },
+            },
+          );
+        }
+        if (name === '$transaction') {
+          return (fn: any, options?: any) => {
+            if (typeof fn !== 'function') return Promise.all(fn);
+            return handle.transaction(
+              async (tx: any) => fn(facadeFor(tx)),
+              transactionOptions(options),
+            );
+          };
+        }
+        if (name === '$executeRaw' || name === '$queryRaw') {
+          return (strings: TemplateStringsArray, ...values: any[]) => {
+            const plan = handle.raw.sql(strings, ...values);
+            if (name === '$executeRaw') {
+              return handle.execute(plan).then((result: any) => result.affectedRows);
+            }
+            return handle.query(plan);
+          };
+        }
+        if (name === '$disconnect') return (...args: any[]) => handle.close?.(...args);
+        const value = handle[name];
+        return typeof value === 'function' ? value.bind(handle) : value;
+      },
+    },
+  );
 }
 
 // ---------------------------------------------------------------------------
